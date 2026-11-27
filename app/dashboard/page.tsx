@@ -144,8 +144,8 @@ export default function DashboardPage() {
                   aria-current={item.active ? 'page' : undefined}
                   className={
                     item.active
-                      ? 'block px-4 py-2.5 rounded-xl text-sm font-medium bg-[#dd1567] text-white shadow-sm'
-                      : 'block px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#dd1567]/10 hover:text-[#dd1567] transition'
+                      ? 'block px-4 py-2.5 rounded-xl text-sm font-medium bg-[#176B62] text-white shadow-sm'
+                      : 'block px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#176B62]/10 hover:text-[#176B62] transition'
                   }
                 >
                   {item.label}
@@ -166,7 +166,7 @@ export default function DashboardPage() {
         <form action="/auth/logout" method="post">
           <button
             type="submit"
-            className="w-full px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 border border-slate-300 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#dd1567] transition"
+            className="w-full px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 border border-slate-300 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#176B62] transition"
           >
             Keluar
           </button>
@@ -184,7 +184,7 @@ export default function DashboardPage() {
           <form action="/auth/logout" method="post">
             <button
               type="submit"
-              className="px-3 py-2 rounded-xl text-sm font-medium text-slate-600 border border-slate-300 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#dd1567] transition"
+              className="px-3 py-2 rounded-xl text-sm font-medium text-slate-600 border border-slate-300 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#176B62] transition"
             >
               Keluar
             </button>
@@ -206,7 +206,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="bg-[#dd1567] hover:bg-[#c21259] text-white py-2.5 px-5 rounded-xl text-sm font-medium transition shadow-md focus:outline-none focus:ring-2 focus:ring-[#dd1567] focus:ring-offset-2"
+              className="bg-[#176B62] hover:bg-[#12554e] text-white py-2.5 px-5 rounded-xl text-sm font-medium transition shadow-md focus:outline-none focus:ring-2 focus:ring-[#176B62] focus:ring-offset-2"
             >
               Muat ulang
             </button>
@@ -233,7 +233,7 @@ export default function DashboardPage() {
               <div className="flex items-center gap-4 pb-6 mb-6 border-b border-slate-200">
                 <div
                   aria-hidden="true"
-                  className="h-16 w-16 shrink-0 rounded-full bg-[#dd1567] text-white text-2xl font-bold flex items-center justify-center"
+                  className="h-16 w-16 shrink-0 rounded-full bg-[#176B62] text-white text-2xl font-bold flex items-center justify-center"
                 >
                   {initial}
                 </div>
@@ -241,7 +241,7 @@ export default function DashboardPage() {
                   <h2 id="judul-data-diri" className="text-xl font-bold text-slate-900 truncate">
                     {profile.fullName}
                   </h2>
-                  <span className="inline-block mt-1 px-3 py-1 rounded-full bg-[#dd1567]/10 text-[#dd1567] text-xs font-semibold">
+                  <span className="inline-block mt-1 px-3 py-1 rounded-full bg-[#176B62]/10 text-[#176B62] text-xs font-semibold">
                     {roleLabel(profile.role)}
                   </span>
                 </div>
@@ -314,7 +314,7 @@ export default function DashboardPage() {
                             href={item.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sm text-[#dd1567] font-medium hover:underline break-all"
+                            className="text-sm text-[#176B62] font-medium hover:underline break-all"
                           >
                             {item.url}
                           </a>

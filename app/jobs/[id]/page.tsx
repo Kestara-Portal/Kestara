@@ -128,7 +128,7 @@ export default async function JobDetailPage({
         
         {/* Header Lowongan */}
         <div className="mb-8">
-          <Link href="/lowongan" className="text-sm text-slate-500 hover:text-[#dd1567] mb-4 inline-block">
+          <Link href="/lowongan" className="text-sm text-slate-500 hover:text-[#176B62] mb-4 inline-block">
             ← Kembali ke daftar lowongan
           </Link>
 
@@ -238,7 +238,7 @@ export default async function JobDetailPage({
                 </div>
                 <div>
                   <h4 className="text-lg font-bold text-slate-900">{job.company.name}</h4>
-                  <p className="text-sm text-[#dd1567] font-medium">{job.company.industry}</p>
+                  <p className="text-sm text-[#176B62] font-medium">{job.company.industry}</p>
                 </div>
               </div>
 
@@ -256,7 +256,7 @@ export default async function JobDetailPage({
                 {job.company.website && (
                   <div>
                     <span className="block text-xs font-semibold text-slate-400 mb-1">Situs Web</span>
-                    <a href={job.company.website} target="_blank" rel="noreferrer" className="text-sm text-[#dd1567] hover:underline">
+                    <a href={job.company.website} target="_blank" rel="noreferrer" className="text-sm text-[#176B62] hover:underline">
                       Kunjungi Website ↗
                     </a>
                   </div>

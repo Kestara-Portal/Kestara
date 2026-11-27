@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { statusForDbError } from "@/lib/http/db-error";
 import { jsonError, jsonOk, jsonValidationError } from "@/lib/http/responses";
 import { portfolioInputSchema } from "@/lib/validations/profile";
 import { zodFieldErrors } from "@/lib/validations/zod-helpers";
@@ -51,7 +52,23 @@ export async function PATCH(
     .maybeSingle();
 
   if (error) {
-    return jsonError("PORTFOLIO_UPDATE_FAILED", "Portofolio belum dapat diperbarui.", 400);
+    const status = statusForDbError(error.code);
+    if (status === 500) {
+      console.error("PATCH /api/profile/portfolio/[id] failed:", error.code);
+    }
+    return jsonError(
+      status === 403
+        ? "FORBIDDEN"
+        : status === 422
+          ? "INVALID_PORTFOLIO"
+          : "PORTFOLIO_UPDATE_FAILED",
+      status === 403
+        ? "Anda tidak berwenang mengubah portofolio ini."
+        : status === 422
+          ? "Data portofolio tidak valid."
+          : "Portofolio belum dapat diperbarui.",
+      status,
+    );
   }
   if (!data) {
     return jsonError(
@@ -62,4 +79,53 @@ export async function PATCH(
   }
 
   return jsonOk({ portfolio: data });
+}
+
+// Delete one of the authenticated user's own portfolio items.
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return jsonError("UNAUTHENTICATED", "Anda harus masuk terlebih dahulu.", 401);
+  }
+
+  const { id } = await params;
+  if (!UUID.test(id)) {
+    return jsonError("INVALID_ID", "ID portofolio tidak valid.", 400);
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("portfolio_items")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    const status = statusForDbError(error.code);
+    if (status === 500) {
+      console.error("DELETE /api/profile/portfolio/[id] failed:", error.code);
+    }
+    return jsonError(
+      status === 403 ? "FORBIDDEN" : "PORTFOLIO_DELETE_FAILED",
+      status === 403
+        ? "Anda tidak berwenang menghapus portofolio ini."
+        : "Portofolio belum dapat dihapus.",
+      status,
+    );
+  }
+
+  if (!data) {
+    return jsonError(
+      "PORTFOLIO_NOT_FOUND",
+      "Portofolio tidak ditemukan atau bukan milik Anda.",
+      404,
+    );
+  }
+
+  return jsonOk({ id: data.id });
 }

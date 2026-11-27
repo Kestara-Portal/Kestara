@@ -161,7 +161,29 @@ function PortfolioForm({
 }
 
 export function PortfolioManager({ items }: { items: PortfolioItemRow[] }) {
+  const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<{ id: string; message: string } | null>(null);
+
+  async function handleDelete(id: string) {
+    setDeletingId(id);
+    setDeleteError(null);
+
+    const result = await apiRequest<{ id: string }>(`/api/profile/portfolio/${id}`, {
+      method: "DELETE",
+    });
+    setDeletingId(null);
+
+    if (!result.ok) {
+      setDeleteError({ id, message: result.message });
+      return;
+    }
+
+    setConfirmingId(null);
+    router.refresh();
+  }
 
   return (
     <div className="space-y-5">
@@ -199,36 +221,81 @@ export function PortfolioManager({ items }: { items: PortfolioItemRow[] }) {
                   onDone={() => setEditingId(null)}
                 />
               ) : (
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{item.title}</p>
-                    {item.start_date || item.end_date ? (
-                      <p className="mt-1 text-xs text-muted">
-                        {item.start_date ?? "?"} — {item.end_date ?? "sekarang"}
-                      </p>
-                    ) : null}
-                    {item.description ? (
-                      <p className="mt-1 text-sm text-muted">{item.description}</p>
-                    ) : null}
-                    {item.project_url ? (
-                      <a
-                        href={item.project_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1 inline-block text-sm text-brand underline"
-                      >
-                        Lihat proyek
-                      </a>
-                    ) : null}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">{item.title}</p>
+                      {item.start_date || item.end_date ? (
+                        <p className="mt-1 text-xs text-muted">
+                          {item.start_date ?? "?"} sampai {item.end_date ?? "sekarang"}
+                        </p>
+                      ) : null}
+                      {item.description ? (
+                        <p className="mt-1 text-sm text-muted">{item.description}</p>
+                      ) : null}
+                      {item.project_url ? (
+                        <a
+                          href={item.project_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-block text-sm text-brand underline"
+                        >
+                          Lihat proyek
+                        </a>
+                      ) : null}
+                    </div>
+
+                    {confirmingId === item.id ? (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={deletingId === item.id}
+                          onClick={() => setConfirmingId(null)}
+                        >
+                          Batal
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          loading={deletingId === item.id}
+                          onClick={() => void handleDelete(item.id)}
+                        >
+                          Ya, hapus
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setEditingId(item.id)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setConfirmingId(item.id);
+                          }}
+                        >
+                          Hapus
+                        </Button>
+                      </div>
+                    )}
                   </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setEditingId(item.id)}
-                  >
-                    Edit
-                  </Button>
+
+                  {deleteError?.id === item.id ? (
+                    <p role="alert" className="text-xs text-danger">
+                      {deleteError.message}
+                    </p>
+                  ) : null}
                 </div>
               )}
             </li>

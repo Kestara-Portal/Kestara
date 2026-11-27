@@ -28,10 +28,10 @@ async function AdminDeactivateUsersContent() {
         <header className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[#dd1567] px-2.5 py-0.5 text-xs font-semibold text-white shadow-xs">
+              <span className="rounded-md bg-[#176B62] px-2.5 py-0.5 text-xs font-semibold text-white shadow-xs">
                 Admin Panel
               </span>
-              <p className="text-xs font-bold tracking-wider text-[#dd1567]">KESTARA PLATFORM</p>
+              <p className="text-xs font-bold tracking-wider text-[#176B62]">KESTARA PLATFORM</p>
             </div>
             <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
               Penonaktifan Akun Pelanggar Ketentuan
@@ -50,9 +50,9 @@ async function AdminDeactivateUsersContent() {
         </header>
 
         {/* Informational Guidance Banner */}
-        <div className="flex items-start gap-3 rounded-xl border border-pink-200 bg-pink-50/70 p-4 text-xs text-slate-700 shadow-xs">
+        <div className="flex items-start gap-3 rounded-xl border border-brand/30 bg-brand-soft p-4 text-xs text-slate-700 shadow-xs">
           <svg
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#dd1567]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#176B62]"
             fill="none"
             viewBox="0 0 24 24"
             strokeWidth="2"
@@ -65,7 +65,7 @@ async function AdminDeactivateUsersContent() {
             />
           </svg>
           <div>
-            <strong className="text-[#dd1567]">Pedoman Moderasi:</strong> Gunakan fitur ini untuk menonaktifkan akun yang dilaporkan
+            <strong className="text-[#176B62]">Pedoman Moderasi:</strong> Gunakan fitur ini untuk menonaktifkan akun yang dilaporkan
             atau melanggar aturan komunitas (misal spam, fraud, atau perilaku tidak pantas). Akun yang
             dinonaktifkan tidak akan dapat masuk kembali ke sistem demi melindungi kenyamanan pengguna lain.
           </div>

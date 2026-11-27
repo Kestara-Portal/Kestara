@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { statusForDbError } from "@/lib/http/db-error";
 import { jsonError, jsonOk, jsonValidationError } from "@/lib/http/responses";
 import { skillInputSchema } from "@/lib/validations/profile";
 import { zodFieldErrors } from "@/lib/validations/zod-helpers";
@@ -38,7 +39,19 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (error) {
-    return jsonError("SKILL_CREATE_FAILED", "Keahlian belum dapat disimpan.", 403);
+    const status = statusForDbError(error.code);
+    if (status === 500) {
+      console.error("POST /api/profile/skills failed:", error.code);
+    }
+    return jsonError(
+      status === 403 ? "FORBIDDEN" : status === 422 ? "INVALID_SKILL" : "SKILL_CREATE_FAILED",
+      status === 403
+        ? "Anda tidak berwenang menambah keahlian."
+        : status === 422
+          ? "Data keahlian tidak valid."
+          : "Keahlian belum dapat disimpan.",
+      status,
+    );
   }
 
   return jsonOk({ skill: data }, { status: 201 });

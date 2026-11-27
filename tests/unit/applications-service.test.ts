@@ -6,7 +6,6 @@ import {
   validateStatusTransition,
 } from "@/lib/services/applications";
 import { AppError } from "@/lib/utils/errors";
-import type { ApplicationStatus } from "@/types/database";
 
 describe("KP-60 / KP-61 / KP-62: Application Status Updates & Notification Triggers", () => {
   describe("validateStatusTransition (KP-61 Business Rules & Authorization)", () => {

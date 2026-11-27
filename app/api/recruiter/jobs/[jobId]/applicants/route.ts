@@ -31,7 +31,15 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
       return jsonError(error.code, error.message, error.status);
     }
 
-    const message = error instanceof Error ? error.message : "Terjadi kesalahan internal.";
-    return jsonError("INTERNAL_ERROR", message, 500);
+    // Never forward the raw message: it can contain SQL, table or column names.
+    console.error(
+      "GET /api/recruiter/jobs/[jobId]/applicants failed:",
+      error instanceof Error ? error.message : "unknown error",
+    );
+    return jsonError(
+      "INTERNAL_ERROR",
+      "Daftar pelamar belum dapat dimuat. Coba lagi.",
+      500,
+    );
   }
 }

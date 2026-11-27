@@ -110,7 +110,7 @@ export default function LoginPage() {
         {/* Background Visual */}
         <div className="absolute inset-0 z-0 pointer-events-none">
           <div className="absolute right-0 top-0 bottom-0 w-[45%] bg-brand opacity-90 rounded-l-[100px] transform translate-x-20 z-10" />
-          <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#dd1567_1px,transparent_1px)] [background-size:16px_16px]" />
+          <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#176B62_1px,transparent_1px)] [background-size:16px_16px]" />
           
           <div className="absolute bottom-0 right-0 w-[80%] h-[75%] border-t-[30px] border-l-[30px] border-white/20 rounded-tl-[120px] bg-gradient-to-tr from-slate-100 to-white flex items-end justify-end p-8">
             <div className="w-[85%] h-[85%] rounded-tl-[90px] border-t-[16px] border-l-[16px] border-brand/10 bg-slate-50 overflow-hidden relative">

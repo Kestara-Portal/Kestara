@@ -2,11 +2,14 @@ import type { ApplicationRow, ApplicationStatus } from "@/types/database";
 
 export const APPLICATION_STATUSES: readonly ApplicationStatus[] = [
   "submitted",
+  "under_review",
+  "shortlisted",
   "screening",
   "interview",
   "assessment",
   "accepted",
   "rejected",
+  "withdrawn",
   "cancelled",
 ] as const;
 

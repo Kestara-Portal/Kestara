@@ -3,10 +3,10 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
-  --color-brand: #dd1567;
-  --color-brand-hover: #c21259;
-  --color-brand-dark: #9f0d48;
-  --color-brand-soft: #fdf2f7;
+  --color-brand: #176b62;
+  --color-brand-hover: #12554e;
+  --color-brand-dark: #0d4b44;
+  --color-brand-soft: #e8f2f0;
   --color-danger: #dc2626;
 }
 
@@ -16,11 +16,11 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  /* Kestara — Magenta brand tokens */
-  --color-brand: #dd1567;
-  --color-brand-hover: #c21259;
-  --color-brand-dark: #9f0d48;
-  --color-brand-soft: #fdf2f7;
+  /* Kestara — Green Teal brand tokens (AGENTS.md §3: primary #176B62) */
+  --color-brand: #176b62;
+  --color-brand-hover: #12554e;
+  --color-brand-dark: #0d4b44;
+  --color-brand-soft: #e8f2f0;
   --color-danger: #dc2626;
   --color-success: #16794a;
   --color-line: #e3e9e7;

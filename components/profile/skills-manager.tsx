@@ -123,7 +123,29 @@ function SkillForm({
 }
 
 export function SkillsManager({ skills }: { skills: UserSkillRow[] }) {
+  const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<{ id: string; message: string } | null>(null);
+
+  async function handleDelete(id: string) {
+    setDeletingId(id);
+    setDeleteError(null);
+
+    const result = await apiRequest<{ id: string }>(`/api/profile/skills/${id}`, {
+      method: "DELETE",
+    });
+    setDeletingId(null);
+
+    if (!result.ok) {
+      setDeleteError({ id, message: result.message });
+      return;
+    }
+
+    setConfirmingId(null);
+    router.refresh();
+  }
 
   return (
     <div className="space-y-5">
@@ -159,26 +181,71 @@ export function SkillsManager({ skills }: { skills: UserSkillRow[] }) {
                   onDone={() => setEditingId(null)}
                 />
               ) : (
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{skill.skill_name}</p>
-                    {skill.category ? (
-                      <span className="mt-1 inline-block rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand-dark">
-                        {skill.category}
-                      </span>
-                    ) : null}
-                    {skill.description ? (
-                      <p className="mt-1 text-sm text-muted">{skill.description}</p>
-                    ) : null}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">{skill.skill_name}</p>
+                      {skill.category ? (
+                        <span className="mt-1 inline-block rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand-dark">
+                          {skill.category}
+                        </span>
+                      ) : null}
+                      {skill.description ? (
+                        <p className="mt-1 text-sm text-muted">{skill.description}</p>
+                      ) : null}
+                    </div>
+
+                    {confirmingId === skill.id ? (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={deletingId === skill.id}
+                          onClick={() => setConfirmingId(null)}
+                        >
+                          Batal
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          loading={deletingId === skill.id}
+                          onClick={() => void handleDelete(skill.id)}
+                        >
+                          Ya, hapus
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setEditingId(skill.id)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setConfirmingId(skill.id);
+                          }}
+                        >
+                          Hapus
+                        </Button>
+                      </div>
+                    )}
                   </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setEditingId(skill.id)}
-                  >
-                    Edit
-                  </Button>
+
+                  {deleteError?.id === skill.id ? (
+                    <p role="alert" className="text-xs text-danger">
+                      {deleteError.message}
+                    </p>
+                  ) : null}
                 </div>
               )}
             </li>

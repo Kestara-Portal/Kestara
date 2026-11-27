@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { statusForDbError } from "@/lib/http/db-error";
 import { jsonError, jsonOk, jsonValidationError } from "@/lib/http/responses";
 import { portfolioInputSchema } from "@/lib/validations/profile";
 import { zodFieldErrors } from "@/lib/validations/zod-helpers";
@@ -41,7 +42,23 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (error) {
-    return jsonError("PORTFOLIO_CREATE_FAILED", "Portofolio belum dapat disimpan.", 403);
+    const status = statusForDbError(error.code);
+    if (status === 500) {
+      console.error("POST /api/profile/portfolio failed:", error.code);
+    }
+    return jsonError(
+      status === 403
+        ? "FORBIDDEN"
+        : status === 422
+          ? "INVALID_PORTFOLIO"
+          : "PORTFOLIO_CREATE_FAILED",
+      status === 403
+        ? "Anda tidak berwenang menambah portofolio."
+        : status === 422
+          ? "Data portofolio tidak valid."
+          : "Portofolio belum dapat disimpan.",
+      status,
+    );
   }
 
   return jsonOk({ portfolio: data }, { status: 201 });

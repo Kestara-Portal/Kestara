@@ -146,7 +146,7 @@ export function UserStatusButton({
                 id="reason"
                 value={violationReason}
                 onChange={(e) => setViolationReason(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-800 focus:border-[#dd1567] focus:outline-none focus:ring-1 focus:ring-[#dd1567]"
+                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-800 focus:border-[#176B62] focus:outline-none focus:ring-1 focus:ring-[#176B62]"
               >
                 <option value="Pelanggaran pedoman komunitas Kestara">
                   Pelanggaran pedoman komunitas Kestara

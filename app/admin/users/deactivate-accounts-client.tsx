@@ -34,7 +34,7 @@ function roleBadgeClass(role: string): string {
     case "recruiter":
       return "bg-amber-100 text-amber-800 border-amber-200";
     default:
-      return "bg-pink-50 text-[#dd1567] border-pink-200";
+      return "bg-brand-soft text-brand-dark border-brand/30";
   }
 }
 
@@ -93,7 +93,7 @@ export function DeactivateAccountsClient({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Cari nama pengguna yang melanggar..."
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#dd1567] focus:outline-none focus:ring-2 focus:ring-[#dd1567]/20 transition"
+            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#176B62] focus:outline-none focus:ring-2 focus:ring-[#176B62]/20 transition"
           />
         </div>
 
@@ -104,7 +104,7 @@ export function DeactivateAccountsClient({
             onClick={() => setStatusFilter("all")}
             className={`rounded-lg px-3 py-1.5 font-semibold transition-all ${
               statusFilter === "all"
-                ? "bg-[#dd1567] text-white shadow-xs"
+                ? "bg-[#176B62] text-white shadow-xs"
                 : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
             }`}
           >
@@ -115,7 +115,7 @@ export function DeactivateAccountsClient({
             onClick={() => setStatusFilter("active")}
             className={`rounded-lg px-3 py-1.5 font-semibold transition-all ${
               statusFilter === "active"
-                ? "bg-[#dd1567] text-white shadow-xs"
+                ? "bg-[#176B62] text-white shadow-xs"
                 : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
             }`}
           >
@@ -126,7 +126,7 @@ export function DeactivateAccountsClient({
             onClick={() => setStatusFilter("deactivated")}
             className={`rounded-lg px-3 py-1.5 font-semibold transition-all ${
               statusFilter === "deactivated"
-                ? "bg-[#dd1567] text-white shadow-xs"
+                ? "bg-[#176B62] text-white shadow-xs"
                 : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
             }`}
           >

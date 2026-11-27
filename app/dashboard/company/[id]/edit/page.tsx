@@ -82,7 +82,7 @@ async function CompanyEditContent({
   return (
     <>
       <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#dd1567]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#176B62]">
           Profil Perusahaan
         </p>
         <h1 className="mt-1 text-3xl font-bold text-slate-900">Perbarui Data Perusahaan</h1>
@@ -134,7 +134,7 @@ function AccessDeniedPanel() {
       </p>
       <Link
         href="/dashboard"
-        className="mt-5 inline-flex rounded-xl bg-[#dd1567] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#c21259] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#dd1567] focus-visible:ring-offset-2"
+        className="mt-5 inline-flex rounded-xl bg-[#176B62] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#12554e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B62] focus-visible:ring-offset-2"
       >
         Kembali ke dashboard
       </Link>
@@ -157,7 +157,7 @@ function CompanyNotFoundPanel() {
       </p>
       <Link
         href="/dashboard"
-        className="mt-5 inline-flex rounded-xl bg-[#dd1567] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#c21259] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#dd1567] focus-visible:ring-offset-2"
+        className="mt-5 inline-flex rounded-xl bg-[#176B62] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#12554e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B62] focus-visible:ring-offset-2"
       >
         Kembali ke dashboard
       </Link>

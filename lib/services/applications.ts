@@ -225,7 +225,17 @@ export function validateStatusTransition(
 
   const targetStatus = nextStatus as ApplicationStatus;
 
-  // 3. Status tidak boleh sama dengan status saat ini
+  // 3. Status pembatalan hanya milik pencari kerja (KP-63 withdrawal dan
+  // pembatalan oleh pelamar). Rekruter tidak boleh menetapkannya.
+  if (targetStatus === "cancelled" || targetStatus === "withdrawn") {
+    throw new AppError(
+      "Status pembatalan hanya dapat ditetapkan oleh pencari kerja.",
+      "STATUS_APPLICANT_ONLY",
+      403,
+    );
+  }
+
+  // 4. Status tidak boleh sama dengan status saat ini
   if (currentStatus === targetStatus) {
     throw new AppError(
       `Status lamaran sudah berada pada tahap "${STATUS_LABELS[currentStatus]}".`,
@@ -234,7 +244,7 @@ export function validateStatusTransition(
     );
   }
 
-  // 4. Lamaran yang sudah dibatalkan pelamar tidak dapat diubah lagi oleh rekruter
+  // 5. Lamaran yang sudah dibatalkan pelamar tidak dapat diubah lagi oleh rekruter
   if (currentStatus === "cancelled" || currentStatus === "withdrawn") {
     throw new AppError(
       "Lamaran ini telah dibatalkan oleh pencari kerja dan tidak dapat diubah statusnya.",
