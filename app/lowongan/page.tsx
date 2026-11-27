@@ -1,5 +1,3 @@
-import { redirect } from "next/navigation";
-
 import { AppShell } from "@/components/layout/app-shell";
 import { getCurrentUser } from "@/lib/auth/session";
 
@@ -13,10 +11,9 @@ export const metadata = {
 export const instant = false;
 
 export default async function VacanciesPage() {
+  // Public screen: a visitor without a session can browse vacancies. The shell
+  // then shows Masuk / Daftar in place of the app navigation.
   const user = await getCurrentUser();
-  if (!user) {
-    redirect("/auth/login");
-  }
 
   return (
     <AppShell user={user} title="Lowongan Pekerjaan" activePath="/lowongan">

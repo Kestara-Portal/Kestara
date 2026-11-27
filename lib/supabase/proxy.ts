@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, hasSupabaseEnv } from "./config";
+import { JOB_ID_PATTERN, isProtectedPath, jobDetailSegment } from "./routes";
 
 /**
  * Paths that require a role, not just a session. Keep this in sync with the
@@ -17,6 +18,43 @@ function requiredRolesFor(path: string): readonly string[] | null {
     (entry) => path === entry.prefix || path.startsWith(`${entry.prefix}/`),
   );
   return gate ? gate.roles : null;
+}
+
+/**
+ * A streamed page response fixes its status at 200 before `notFound()` runs, so
+ * an unknown vacancy would answer 200. Next.js documents this in
+ * `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/loading.md`
+ * ("Status codes") and recommends checking the id in the proxy, which is what
+ * this response is for.
+ */
+function vacancyNotFoundResponse() {
+  const html = `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Lowongan tidak ditemukan | Kestara</title>
+</head>
+<body style="margin:0;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,'Segoe UI',sans-serif">
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px">
+<div style="max-width:32rem;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px;text-align:center">
+<p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#176b62">Kestara</p>
+<h1 style="margin:0;font-size:22px">Lowongan tidak ditemukan</h1>
+<p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:#475569">Lowongan ini sudah tidak tersedia atau tidak termasuk yang dapat Anda lihat.</p>
+<a href="/lowongan" style="display:inline-block;margin-top:20px;padding:12px 20px;border-radius:12px;background:#176b62;color:#ffffff;font-weight:600;text-decoration:none">Lihat lowongan lain</a>
+</div>
+</div>
+</body>
+</html>`;
+
+  return new NextResponse(html, {
+    status: 404,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+    },
+  });
 }
 
 /**
@@ -53,12 +91,7 @@ export async function updateSession(request: NextRequest) {
 
   // Route protection (defense in depth; pages also verify the session).
   const path = request.nextUrl.pathname;
-  const isProtected =
-    path === "/profile" ||
-    path.startsWith("/jobs/new") ||
-    path.startsWith("/dashboard") ||
-    path.startsWith("/admin") ||
-    path.startsWith("/recruiter");
+  const isProtected = isProtectedPath(path);
 
   const redirectTo = (pathname: string) => {
     const url = request.nextUrl.clone();
@@ -66,6 +99,23 @@ export async function updateSession(request: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   };
+
+  // Public vacancy detail: answer a real 404 for an id the caller cannot see,
+  // before the page streams its 200 response.
+  const jobSegment = jobDetailSegment(path);
+  if (jobSegment) {
+    const { data: visibleJob, error: jobLookupError } = JOB_ID_PATTERN.test(jobSegment)
+      ? await supabase.from("jobs").select("id").eq("id", jobSegment).maybeSingle()
+      : { data: null, error: null };
+
+    if (jobLookupError) {
+      // A lookup failure must not turn a valid vacancy into a 404; the page
+      // still reports the outage on its own.
+      console.error("proxy: job lookup failed", jobLookupError.code);
+    } else if (!visibleJob) {
+      return vacancyNotFoundResponse();
+    }
+  }
 
   if (!user) {
     return isProtected ? redirectTo("/auth/login") : response;
