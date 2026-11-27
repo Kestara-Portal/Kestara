@@ -9,6 +9,9 @@ export const metadata = {
   title: "Daftar Lowongan — Kestara",
 };
 
+// Reads the session cookie to render the signed-in shell; not prerenderable.
+export const instant = false;
+
 export default async function VacanciesPage() {
   const user = await getCurrentUser();
   if (!user) {

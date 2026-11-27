@@ -74,16 +74,25 @@ export async function closeJobVacancy(
     throw new AppError("Lowongan pekerjaan ini sudah dalam kondisi ditutup.", "ALREADY_CLOSED", 400);
   }
 
-  const { error: updateErr } = await supabase
+  const { data: updated, error: updateErr } = await supabase
     .from("jobs")
-    .update({
-      status: "closed",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", jobId);
+    .update({ status: "closed" })
+    .eq("id", jobId)
+    .select("id")
+    .maybeSingle();
 
   if (updateErr) {
     throw new AppError("Gagal memperbarui status penutupan lowongan.", "DATABASE_ERROR", 500);
+  }
+
+  // No matching row means RLS refused the write. Reporting success here would
+  // tell the recruiter the vacancy is closed while it is still published.
+  if (!updated) {
+    throw new AppError(
+      "Lowongan tidak dapat ditutup: Anda tidak memiliki akses ke lowongan ini.",
+      "FORBIDDEN",
+      403,
+    );
   }
 
   return {
@@ -119,10 +128,33 @@ export async function deleteJobVacancy(
   const existingJob = job as Pick<JobRow, "id" | "title" | "status" | "created_by">;
 
   if (permanent) {
-    const { error: deleteErr } = await supabase.from("jobs").delete().eq("id", jobId);
+    const { data: deleted, error: deleteErr } = await supabase
+      .from("jobs")
+      .delete()
+      .eq("id", jobId)
+      .select("id")
+      .maybeSingle();
+
     if (deleteErr) {
+      // 23503: applications.job_id is `on delete restrict`.
+      if (deleteErr.code === "23503") {
+        throw new AppError(
+          "Lowongan tidak dapat dihapus permanen karena sudah memiliki lamaran. Gunakan arsip.",
+          "JOB_HAS_APPLICATIONS",
+          409,
+        );
+      }
       throw new AppError("Gagal menghapus lowongan secara permanen.", "DATABASE_ERROR", 500);
     }
+
+    if (!deleted) {
+      throw new AppError(
+        "Lowongan tidak dapat dihapus: Anda tidak memiliki akses ke lowongan ini.",
+        "FORBIDDEN",
+        403,
+      );
+    }
+
     return {
       jobId,
       title: existingJob.title,
@@ -131,16 +163,23 @@ export async function deleteJobVacancy(
     };
   }
 
-  const { error: updateErr } = await supabase
+  const { data: archived, error: updateErr } = await supabase
     .from("jobs")
-    .update({
-      status: "archived",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", jobId);
+    .update({ status: "archived" })
+    .eq("id", jobId)
+    .select("id")
+    .maybeSingle();
 
   if (updateErr) {
     throw new AppError("Gagal mengarsipkan/menghapus lowongan pekerjaan.", "DATABASE_ERROR", 500);
+  }
+
+  if (!archived) {
+    throw new AppError(
+      "Lowongan tidak dapat diarsipkan: Anda tidak memiliki akses ke lowongan ini.",
+      "FORBIDDEN",
+      403,
+    );
   }
 
   return {

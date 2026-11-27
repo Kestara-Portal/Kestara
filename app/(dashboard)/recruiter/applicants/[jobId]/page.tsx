@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
-import { requireRole } from "@/lib/auth/session";
+import { AuthError, requireRole } from "@/lib/auth/session";
 import BlindScreeningView from "@/components/features/recruiter/blind-screening-view";
 import { getBlindApplicantsForJob } from "@/lib/services/blind-profile";
 
@@ -8,12 +9,27 @@ interface ApplicantsPageProps {
   params: Promise<{ jobId: string }>;
 }
 
+// Auth-gated page: reads the session cookie and the database, so it must not be
+// prerendered (Cache Components is enabled in next.config.ts).
+export const instant = false;
+
 export default async function ApplicantsPage({
   params,
 }: ApplicantsPageProps) {
-  const currentUser = await requireRole(["recruiter", "admin"]);
-
   const { jobId } = await params;
+
+  // requireRole throws AuthError, which is a route-handler contract. In a page
+  // it would surface as an HTTP 500, so translate it into a redirect instead.
+  let currentUser;
+  try {
+    currentUser = await requireRole(["recruiter", "admin"]);
+  } catch (error) {
+    if (error instanceof AuthError) {
+      redirect(error.code === "UNAUTHENTICATED" ? "/auth/login" : "/dashboard");
+    }
+    throw error;
+  }
+
   const { job, applicants } = await getBlindApplicantsForJob(jobId, currentUser.role);
 
   // Compute summary stats

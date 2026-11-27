@@ -22,6 +22,7 @@ const DEMO_APPLICATIONS: ApplicationDetail[] = [
     updated_at: new Date().toISOString(),
     applicantName: "Budi Santoso",
     applicantEmail: "budi.santoso@example.com",
+    candidateCode: "Kandidat #DEMO01",
     jobTitle: "Senior Frontend Engineer",
     companyName: "PT Nusantara Teknologi Inovasi",
   },
@@ -36,6 +37,7 @@ const DEMO_APPLICATIONS: ApplicationDetail[] = [
     updated_at: new Date().toISOString(),
     applicantName: "Siti Rahmawati",
     applicantEmail: "siti.rahma@example.com",
+    candidateCode: "Kandidat #DEMO02",
     jobTitle: "Senior Frontend Engineer",
     companyName: "PT Nusantara Teknologi Inovasi",
   },
@@ -50,6 +52,7 @@ const DEMO_APPLICATIONS: ApplicationDetail[] = [
     updated_at: new Date().toISOString(),
     applicantName: "Dimas Anggara",
     applicantEmail: "dimas.dev@example.com",
+    candidateCode: "Kandidat #DEMO03",
     jobTitle: "DevOps & Cloud Specialist",
     companyName: "PT Solusi Finansial Digital",
   },
@@ -64,6 +67,7 @@ const DEMO_APPLICATIONS: ApplicationDetail[] = [
     updated_at: new Date().toISOString(),
     applicantName: "Anisa Permata",
     applicantEmail: "anisa.design@example.com",
+    candidateCode: "Kandidat #DEMO04",
     jobTitle: "Product Designer (UI/UX)",
     companyName: "CV Mantan Mitra Karya",
   },
@@ -188,10 +192,12 @@ export default function RecruiterApplicationsPage() {
   // Filtered list
   const filteredApps = useMemo(() => {
     return applications.filter((app) => {
+      const query = searchQuery.toLowerCase();
       const matchQuery =
-        app.applicantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        app.jobTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        app.companyName.toLowerCase().includes(searchQuery.toLowerCase());
+        (app.applicantName ?? app.candidateCode).toLowerCase().includes(query) ||
+        app.candidateCode.toLowerCase().includes(query) ||
+        app.jobTitle.toLowerCase().includes(query) ||
+        app.companyName.toLowerCase().includes(query);
 
       if (!matchQuery) return false;
       if (activeFilter === "all") return true;
@@ -426,7 +432,9 @@ export default function RecruiterApplicationsPage() {
                     {filteredApps.map((app) => {
                       const isUpdating = updatingId === app.id;
                       const config = STATUS_COLOR_CONFIG[app.status];
-                      const initials = app.applicantName
+                      const displayName = app.applicantName ?? app.candidateCode;
+                      const initials = displayName
+                        .replace(/^Kandidat #/, "")
                         .split(" ")
                         .map((n) => n[0])
                         .join("")
@@ -442,8 +450,11 @@ export default function RecruiterApplicationsPage() {
                                 {initials}
                               </div>
                               <div>
-                                <p className="font-semibold text-slate-900">{app.applicantName}</p>
-                                <p className="text-xs text-slate-400">{app.applicantEmail}</p>
+                                <p className="font-semibold text-slate-900">{displayName}</p>
+                                <p className="text-xs text-slate-400">
+                                  {app.applicantEmail ??
+                                    (app.applicantName ? "Identitas terbuka" : "Identitas tersamar")}
+                                </p>
                               </div>
                             </div>
                           </td>
@@ -543,7 +554,9 @@ export default function RecruiterApplicationsPage() {
                             className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2 hover:border-[#dd1567]/40 transition-colors"
                           >
                             <div>
-                              <p className="font-semibold text-xs text-slate-900">{candidate.applicantName}</p>
+                              <p className="font-semibold text-xs text-slate-900">
+                                {candidate.applicantName ?? candidate.candidateCode}
+                              </p>
                               <p className="text-[11px] text-slate-500">{candidate.jobTitle}</p>
                             </div>
 

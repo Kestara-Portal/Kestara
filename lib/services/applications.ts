@@ -8,9 +8,11 @@ import {
 import {
   assertApplicationOwner,
   assertWithdrawableLifecycle,
+  isIdentityRevealed,
   toMyApplication,
   type MyApplication,
 } from "@/lib/services/application-dto";
+import { maskedCandidateCode } from "@/lib/services/candidate-code";
 import { createClient } from "@/lib/supabase/server";
 import { AppError } from "@/lib/utils/errors";
 import { isApplicationId } from "@/lib/validations/application";
@@ -328,26 +330,51 @@ export async function updateApplicationStatus(
   );
 
   // 3. Update status lamaran di database (KP-61)
-  const { error: updateErr } = await supabase
+  // `updated_at` is owned by the applications_set_updated_at trigger and is not
+  // part of the column-level UPDATE grant, so it is never sent from here.
+  // `.select("id")` makes a write blocked by RLS visible: without it PostgREST
+  // answers 204 for "0 rows matched" and the caller would report a success that
+  // never happened.
+  const { data: updatedRow, error: updateErr } = await supabase
     .from("applications")
-    .update({
-      status: validatedNextStatus,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", applicationId);
+    .update({ status: validatedNextStatus })
+    .eq("id", applicationId)
+    .select("id")
+    .maybeSingle();
 
   if (updateErr) {
+    if (updateErr.code === "42501") {
+      throw new AppError(
+        "Anda tidak memiliki akses untuk mengubah status lamaran ini.",
+        "FORBIDDEN",
+        403,
+      );
+    }
     throw new AppError("Gagal memperbarui status lamaran.", "DB_ERROR", 500);
   }
 
+  if (!updatedRow) {
+    throw new AppError(
+      "Lamaran tidak ditemukan atau berada di luar cakupan perusahaan Anda.",
+      "NOT_FOUND",
+      404,
+    );
+  }
+
   // 4. Catat riwayat perubahan ke application_events (Audit trail)
-  await supabase.from("application_events").insert({
+  const { error: eventErr } = await supabase.from("application_events").insert({
     application_id: applicationId,
     actor_id: actor.id,
     previous_status: currentStatus,
     new_status: validatedNextStatus,
     note: note || `Status diubah dari ${STATUS_LABELS[currentStatus]} ke ${STATUS_LABELS[validatedNextStatus]}`,
   });
+
+  if (eventErr) {
+    // The status change is already committed; an audit-trail failure must be
+    // visible to operators instead of silently dropping the history row.
+    console.error("updateApplicationStatus: audit event insert failed", eventErr.code);
+  }
 
   // 5. KP-62: Trigger notifikasi otomatis ke akun Pencari Kerja
   const jobTitle = (appData.jobs as unknown as { title: string })?.title || "Lowongan Pekerjaan";
@@ -362,14 +389,21 @@ export async function updateApplicationStatus(
   });
 
   const nextStatusLabel = STATUS_LABELS[validatedNextStatus];
+  const notificationCreated = !notifErr;
+
+  if (notifErr) {
+    console.error("updateApplicationStatus: notification insert failed", notifErr.code);
+  }
 
   return {
     applicationId,
     previousStatus: currentStatus,
     newStatus: validatedNextStatus,
     newStatusLabel: nextStatusLabel,
-    notificationCreated: !notifErr,
-    message: `Status lamaran berhasil diperbarui menjadi "${nextStatusLabel}". Notifikasi otomatis telah dikirimkan ke kandidat.`,
+    notificationCreated,
+    message: notificationCreated
+      ? `Status lamaran berhasil diperbarui menjadi "${nextStatusLabel}". Notifikasi otomatis telah dikirimkan ke kandidat.`
+      : `Status lamaran berhasil diperbarui menjadi "${nextStatusLabel}", tetapi notifikasi ke kandidat belum terkirim.`,
   };
 }
 
@@ -403,6 +437,10 @@ export async function getApplicationsForRecruiter(): Promise<ApplicationDetail[]
     .order("created_at", { ascending: false });
 
   if (error || !data) {
+    if (error) {
+      // An empty list and a failed query must not look identical to the caller.
+      console.error("getApplicationsForRecruiter failed:", error.code);
+    }
     return [];
   }
 
@@ -420,6 +458,11 @@ export async function getApplicationsForRecruiter(): Promise<ApplicationDetail[]
       users: { id: string; full_name: string } | null;
     };
 
+    // Blind recruitment: identity is masked until the candidate reaches the
+    // reveal stage. `candidateCode` is the only identifier the UI may show
+    // before that point, so a failed users join cannot leak a name either.
+    const identityVisible = isIdentityRevealed(raw.status);
+
     return {
       id: raw.id,
       job_id: raw.job_id,
@@ -429,8 +472,10 @@ export async function getApplicationsForRecruiter(): Promise<ApplicationDetail[]
       resume_path: raw.resume_path,
       created_at: raw.created_at,
       updated_at: raw.updated_at,
-      applicantName: raw.users?.full_name || "Kandidat Pelamar",
-      applicantEmail: "kandidat@kestara.test",
+      applicantName: identityVisible ? (raw.users?.full_name ?? null) : null,
+      // The account email is never part of the screening view.
+      applicantEmail: null,
+      candidateCode: maskedCandidateCode(raw.applicant_id),
       jobTitle: raw.jobs?.title || "Posisi Pekerjaan",
       companyName: raw.jobs?.companies?.name || "Perusahaan Mitra",
     };

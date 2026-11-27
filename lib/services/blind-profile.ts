@@ -1,4 +1,5 @@
 import { calculateSkillMatchScore, type JobSkillRequirement } from "@/lib/matching/skill-match";
+import { maskedCandidateCode } from "@/lib/services/candidate-code";
 import { AppError } from "@/lib/utils/errors";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabaseEnv } from "@/lib/supabase/config";
@@ -86,10 +87,8 @@ export function sanitizeBlindProfile(
   raw: RawCandidateProfile,
   requirements: readonly JobSkillRequirement[],
 ): BlindApplicantProfile {
-  // Normalize short masked alias: e.g. KANDIDAT-#7B1A9C
-  const rawId = raw.applicantId || raw.id || "000000";
-  const cleanId = rawId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6).toUpperCase();
-  const candidateCode = `Kandidat #${cleanId.padEnd(6, "X")}`;
+  // Normalize short masked alias: e.g. KANDIDAT #7B1A9C
+  const candidateCode = maskedCandidateCode(raw.applicantId || raw.id);
 
   // Calculate matching score
   const matchScore = calculateSkillMatchScore(raw.skills, requirements);
@@ -339,8 +338,13 @@ export async function getBlindApplicantsForJob(
           applicants: blindProfiles,
         };
       }
-    } catch {
-      // Gracefully fall back to demo/screening sample dataset if remote tables do not exist yet
+    } catch (error) {
+      // Do not swallow this: a failed query here is why the screening page falls
+      // back to sample data, and hiding it made the outage invisible.
+      console.error(
+        "getBlindApplicantsForJob: screening query failed, falling back to sample data:",
+        error instanceof Error ? error.message : "unknown error",
+      );
     }
   }
 

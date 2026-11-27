@@ -29,6 +29,10 @@ async function RecruiterApplicationsContent() {
   if (!user) {
     redirect("/auth/login");
   }
+  // This console is for hiring staff only; the proxy enforces the same rule.
+  if (user.role !== "recruiter" && user.role !== "admin") {
+    redirect("/dashboard");
+  }
 
   return (
     <AppShell user={user} title="Kelola Lamaran" activePath="/recruiter/applications">

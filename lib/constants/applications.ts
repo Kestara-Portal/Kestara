@@ -24,8 +24,16 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
 };
 
 export interface ApplicationDetail extends ApplicationRow {
-  applicantName: string;
-  applicantEmail: string;
+  /**
+   * Provisional reveal rule pending OPEN-001: identity is opened once a
+   * candidate reaches the interview stage. Null while blind screening is
+   * active — the UI must fall back to `candidateCode`.
+   */
+  applicantName: string | null;
+  /** Never exposed before reveal; the account email is not part of screening. */
+  applicantEmail: string | null;
+  /** Masked, non-identifying code derived from the applicant id. */
+  candidateCode: string;
   jobTitle: string;
   companyName: string;
 }

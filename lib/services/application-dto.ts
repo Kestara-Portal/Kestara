@@ -35,6 +35,27 @@ export function applicationStatusLabel(status: ApplicationStatus): string {
   return STATUS_LABELS[status] ?? status;
 }
 
+/**
+ * Statuses at which the candidate's identity may be shown to the recruiter.
+ *
+ * Provisional: OPEN-001 ("exact blind-profile field allowlist and identity
+ * reveal stage") is still awaiting Product Owner sign-off. This set mirrors the
+ * screening copy already shipped in
+ * app/(dashboard)/recruiter/applicants/[jobId]/page.tsx ("identitas akan dibuka
+ * setelah kandidat lolos ke tahap wawancara"). If OPEN-001 lands with a
+ * different stage, change it here only.
+ */
+export const IDENTITY_REVEALED_STATUSES: readonly ApplicationStatus[] = [
+  "interview",
+  "assessment",
+  "accepted",
+] as const;
+
+/** True when the recruiter may see the candidate's name for this status. */
+export function isIdentityRevealed(status: ApplicationStatus): boolean {
+  return IDENTITY_REVEALED_STATUSES.includes(status);
+}
+
 export function isWithdrawable(status: ApplicationStatus): boolean {
   return WITHDRAWABLE_STATUSES.includes(status);
 }

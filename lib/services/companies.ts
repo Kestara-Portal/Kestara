@@ -8,6 +8,7 @@ import {
   type UpdateCompanyInput,
 } from "@/lib/validations/company";
 import { normalizeCompanyName } from "@/lib/validations/company";
+import { escapeLikePattern } from "@/lib/validations/shared";
 import type { CompanyRow, JobRow } from "@/types/database";
 
 export interface DeleteCompanyResult {
@@ -355,12 +356,17 @@ function supabaseCompanyDeps(supabase: Awaited<ReturnType<typeof createClient>>)
     },
 
     async isCompanyMember(companyId, userId) {
+      // `membership_status` is the single source of truth (see migration
+      // 20261128100000): pending and verified memberships may manage the
+      // profile, revoked ones may not. `status` is the legacy column and is
+      // checked as well so the two can never disagree in the caller's favour.
       const { data, error } = await supabase
         .from("company_memberships")
         .select("id")
         .eq("company_id", companyId)
         .eq("user_id", userId)
-        .eq("status", "active")
+        .in("membership_status", ["pending", "verified"])
+        .neq("status", "revoked")
         .maybeSingle();
 
       if (error) {
@@ -376,7 +382,7 @@ function supabaseCompanyDeps(supabase: Awaited<ReturnType<typeof createClient>>)
         .select("id, name")
         .neq("id", companyId)
         .neq("status", "deleted")
-        .ilike("name", normalizedName)
+        .ilike("name", escapeLikePattern(normalizedName))
         .limit(1);
 
       if (nameErr) {
@@ -395,7 +401,7 @@ function supabaseCompanyDeps(supabase: Awaited<ReturnType<typeof createClient>>)
         .select("id, name, website")
         .neq("id", companyId)
         .neq("status", "deleted")
-        .ilike("website", normalizedWebsite)
+        .ilike("website", escapeLikePattern(normalizedWebsite))
         .limit(1);
 
       if (websiteErr) {

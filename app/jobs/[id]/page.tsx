@@ -6,7 +6,10 @@ import { JobManagementActions } from "@/components/jobs/job-management-actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-export const dynamic = "force-dynamic";
+// Auth-gated page reads the session cookie and the database; opt out of Cache
+// Components prerendering so the route renders per request. `export const
+// dynamic` is rejected when cacheComponents is enabled (Next 16).
+export const instant = false;
 
 interface CompanyData {
   id: string;

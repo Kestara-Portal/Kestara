@@ -42,11 +42,19 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   if (!profile) return null;
   if (profile.account_status !== "active") return null;
 
+  // An unrecognized role is a data-integrity fault, not a default. Deny access
+  // rather than silently granting the lowest-privilege role, so a corrupted or
+  // legacy value can never turn into an implicit permission.
+  if (!isAppRole(profile.role)) {
+    console.error("getCurrentUser: profile has an unrecognized role; access denied");
+    return null;
+  }
+
   return {
     id: profile.id,
     email: user.email ?? null,
     fullName: profile.full_name,
-    role: isAppRole(profile.role) ? profile.role : "jobseeker",
+    role: profile.role,
     accountStatus: profile.account_status,
   };
 }

@@ -7,10 +7,16 @@ import { AppError } from "@/lib/utils/errors";
 // KP-53: POST /api/applications
 // Menyimpan lamaran milik jobseeker yang sedang login.
 //
-// Kebijakan PM: satu pelamar boleh melamar lowongan yang sama berulang kali
-// (tidak ada constraint unik). Hanya lowongan berstatus 'published' yang bisa
-// dilamar. Aturan itu dijaga dua kali: RLS pada tabel jobs (jobseeker hanya
-// melihat lowongan published) dan policy insert pada tabel applications.
+// Satu pelamar hanya boleh memiliki satu lamaran per lowongan: constraint
+// `applications_job_applicant_unique` (migrasi 20261128110000) menegakkannya di
+// database, dan route ini memetakan pelanggarannya menjadi 409. Hanya lowongan
+// berstatus 'published' yang bisa dilamar. Aturan itu dijaga dua kali: RLS pada
+// tabel jobs (jobseeker hanya melihat lowongan published) dan policy insert
+// pada tabel applications.
+//
+// Catatan: komentar lama di migrasi 20261121100000 menyebut kebijakan PM yang
+// membolehkan lamaran ganda. Bila kebijakan itu masih berlaku, hapus constraint
+// tersebut dan cabang 23505 di bawah.
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -62,8 +68,16 @@ export async function POST(request: Request) {
       .single();
 
     if (insertError) {
+      // 23505 = satu lamaran per lowongan (applications_job_applicant_unique),
       // 42501 = ditolak RLS (lowongan berubah status saat dikirim),
       // 23503 = lowongan sudah tidak ada.
+      if (insertError.code === "23505") {
+        return jsonError(
+          "ALREADY_APPLIED",
+          "Anda sudah pernah melamar lowongan ini.",
+          409,
+        );
+      }
       if (insertError.code === "42501" || insertError.code === "23503") {
         return jsonError("JOB_UNAVAILABLE", JOB_UNAVAILABLE_MESSAGE, 404);
       }

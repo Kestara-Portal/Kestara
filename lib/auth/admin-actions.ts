@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { getCurrentUser } from "@/lib/auth/session";
+import { AuthError, requireRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import {
   type AccountStatus,
@@ -64,10 +64,14 @@ const mockUsers: AdminUserListItem[] = [
 
 /**
  * Mengambil daftar seluruh pengguna untuk kebutuhan panel moderasi admin.
- * Jika Supabase belum terhubung atau belum ada sesi login, otomatis menggunakan data fallback
- * sehingga halaman admin dapat langsung diakses & dites tanpa login.
+ * Hanya untuk peran admin; pemanggil non-admin ditolak sebelum query dijalankan.
+ * Data fallback hanya dipakai ketika database tidak mengembalikan baris apa pun.
  */
 export async function getAdminUsers(): Promise<AdminUserListItem[]> {
+  // Admin-only: this list exposes every account's name, role and status.
+  // Throws AuthError (401/403) for anonymous or non-admin callers.
+  await requireRole(["admin"]);
+
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -99,8 +103,19 @@ export async function setAccountStatusAction(
   targetUserId: string,
   newStatus: AccountStatus,
 ): Promise<AdminActionResult> {
-  const currentUser = await getCurrentUser();
-  if (currentUser && currentUser.id === targetUserId) {
+  // Admin-only. A Server Action id is shipped to the browser, so the check has
+  // to happen here, not only in the page that renders the button.
+  let currentUser;
+  try {
+    currentUser = await requireRole(["admin"]);
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { success: false, message: error.message };
+    }
+    throw error;
+  }
+
+  if (currentUser.id === targetUserId) {
     return {
       success: false,
       message: "Anda tidak dapat menonaktifkan akun Anda sendiri.",

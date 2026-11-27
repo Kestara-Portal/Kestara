@@ -12,6 +12,9 @@ export async function getVerifiedCompaniesForRecruiter(
   recruiterId: string,
 ): Promise<VerifiedCompanyResult> {
   const supabase = await createClient();
+  // `membership_status` is the single source of truth for company membership
+  // (see migration 20261128100000). Publishing a vacancy requires the stricter
+  // `verified` state, which is also what create_job_with_skills() enforces.
   const { data: memberships, error: membershipError } = await supabase
     .from("company_memberships")
     .select("company_id")
