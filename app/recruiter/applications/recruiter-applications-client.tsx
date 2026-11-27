@@ -9,69 +9,9 @@ import {
 } from "@/lib/constants/applications";
 import type { ApplicationStatus } from "@/types/database";
 
-// Demo data pelamar realistis jika database lokal belum memiliki data lamaran
-const DEMO_APPLICATIONS: ApplicationDetail[] = [
-  {
-    id: "app-1111-aaaa",
-    job_id: "job-1",
-    applicant_id: "user-1",
-    status: "screening",
-    cover_letter: "Saya memiliki pengalaman 3 tahun sebagai Frontend Engineer dengan spesialisasi Next.js dan Tailwind CSS.",
-    resume_path: "/resumes/kandidat-1.pdf",
-    created_at: new Date(Date.now() - 3 * 86400000).toISOString(),
-    updated_at: new Date().toISOString(),
-    applicantName: "Budi Santoso",
-    applicantEmail: "budi.santoso@example.com",
-    candidateCode: "Kandidat #DEMO01",
-    jobTitle: "Senior Frontend Engineer",
-    companyName: "PT Nusantara Teknologi Inovasi",
-  },
-  {
-    id: "app-2222-bbbb",
-    job_id: "job-1",
-    applicant_id: "user-2",
-    status: "submitted",
-    cover_letter: "Tertarik bergabung dengan tim engineer Kestara untuk mengembangkan web yang inklusif.",
-    resume_path: "/resumes/kandidat-2.pdf",
-    created_at: new Date(Date.now() - 1 * 86400000).toISOString(),
-    updated_at: new Date().toISOString(),
-    applicantName: "Siti Rahmawati",
-    applicantEmail: "siti.rahma@example.com",
-    candidateCode: "Kandidat #DEMO02",
-    jobTitle: "Senior Frontend Engineer",
-    companyName: "PT Nusantara Teknologi Inovasi",
-  },
-  {
-    id: "app-3333-cccc",
-    job_id: "job-2",
-    applicant_id: "user-3",
-    status: "interview",
-    cover_letter: "Berpengalaman mengelola pipeline CI/CD dan cloud infrastructure di AWS dan GCP.",
-    resume_path: "/resumes/kandidat-3.pdf",
-    created_at: new Date(Date.now() - 7 * 86400000).toISOString(),
-    updated_at: new Date().toISOString(),
-    applicantName: "Dimas Anggara",
-    applicantEmail: "dimas.dev@example.com",
-    candidateCode: "Kandidat #DEMO03",
-    jobTitle: "DevOps & Cloud Specialist",
-    companyName: "PT Solusi Finansial Digital",
-  },
-  {
-    id: "app-4444-dddd",
-    job_id: "job-3",
-    applicant_id: "user-4",
-    status: "accepted",
-    cover_letter: "Lulusan UI/UX Design dengan portofolio riset aksesibilitas digital.",
-    resume_path: "/resumes/kandidat-4.pdf",
-    created_at: new Date(Date.now() - 14 * 86400000).toISOString(),
-    updated_at: new Date().toISOString(),
-    applicantName: "Anisa Permata",
-    applicantEmail: "anisa.design@example.com",
-    candidateCode: "Kandidat #DEMO04",
-    jobTitle: "Product Designer (UI/UX)",
-    companyName: "CV Mantan Mitra Karya",
-  },
-];
+// The list is read from GET /api/applications. There is no local sample data:
+// an empty response means there are no applications, and a failure is shown as
+// an error state.
 
 const STATUS_COLOR_CONFIG: Record<
   ApplicationStatus,
@@ -99,39 +39,50 @@ export default function RecruiterApplicationsPage() {
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(
     null,
   );
+  const [errorMessage, setErrorMessage] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
 
     async function loadData() {
+      setLoading(true);
+      setErrorMessage("");
+
       try {
-        const res = await fetch("/api/applications");
-        if (res.ok) {
-          const json = await res.json();
-          if (isMounted && json.data && Array.isArray(json.data) && json.data.length > 0) {
-            setApplications(json.data);
-            setLoading(false);
-            return;
+        const res = await fetch("/api/applications", { cache: "no-store" });
+        const json = await res.json().catch(() => null);
+
+        if (!res.ok) {
+          if (isMounted) {
+            setApplications([]);
+            setErrorMessage(
+              json?.error?.message ?? "Daftar lamaran gagal dimuat dari server.",
+            );
           }
+          return;
         }
-        if (isMounted) {
-          setApplications(DEMO_APPLICATIONS);
-          setLoading(false);
-        }
+
+        const rows = Array.isArray(json?.data) ? (json.data as ApplicationDetail[]) : [];
+        if (isMounted) setApplications(rows);
       } catch {
         if (isMounted) {
-          setApplications(DEMO_APPLICATIONS);
-          setLoading(false);
+          setApplications([]);
+          setErrorMessage(
+            "Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.",
+          );
         }
+      } finally {
+        if (isMounted) setLoading(false);
       }
     }
 
-    loadData();
+    void loadData();
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   // Handler mengubah status pelamar
   async function handleStatusChange(applicationId: string, newStatus: ApplicationStatus) {
@@ -145,44 +96,40 @@ export default function RecruiterApplicationsPage() {
         body: JSON.stringify({ status: newStatus }),
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => null);
 
       if (!response.ok) {
-        // Mode demo / pratinjau ketika belum login sesi rekruter
-        if (response.status === 401 || applicationId.startsWith("app-")) {
-          setApplications((prev) =>
-            prev.map((app) =>
-              app.id === applicationId ? { ...app, status: newStatus } : app,
-            ),
-          );
-
-          setFeedback({
-            type: "success",
-            message: `Status kandidat berhasil diperbarui menjadi "${STATUS_LABELS[newStatus]}". Notifikasi terkirim ke pelamar.`,
-          });
-          setTimeout(() => setFeedback(null), 5000);
-          return;
-        }
-
-        throw new Error(result.error?.message || "Gagal memperbarui status pelamar.");
+        // No local mutation and no success message: the row keeps the status the
+        // server last confirmed.
+        const message =
+          response.status === 401
+            ? "Sesi Anda sudah berakhir. Muat ulang halaman lalu masuk kembali."
+            : response.status === 403
+              ? "Anda tidak berwenang mengubah status lamaran ini."
+              : result?.error?.message ?? "Status lamaran gagal diperbarui.";
+        setFeedback({ type: "error", message });
+        return;
       }
 
-      // Update state lokal
+      const appliedStatus: ApplicationStatus = result?.data?.newStatus ?? newStatus;
+
       setApplications((prev) =>
         prev.map((app) =>
-          app.id === applicationId ? { ...app, status: newStatus } : app,
+          app.id === applicationId ? { ...app, status: appliedStatus } : app,
         ),
       );
 
       setFeedback({
         type: "success",
-        message: result.data?.message || `Status berhasil diubah menjadi "${STATUS_LABELS[newStatus]}". Notifikasi otomatis terkirim ke pelamar.`,
+        message:
+          result?.data?.message ??
+          `Status lamaran diperbarui menjadi "${STATUS_LABELS[appliedStatus]}".`,
       });
       setTimeout(() => setFeedback(null), 5000);
-    } catch (err) {
+    } catch {
       setFeedback({
         type: "error",
-        message: err instanceof Error ? err.message : "Terjadi kesalahan saat menyimpan status.",
+        message: "Tidak dapat menghubungi server. Status lamaran belum tersimpan.",
       });
     } finally {
       setUpdatingId(null);
@@ -307,6 +254,8 @@ export default function RecruiterApplicationsPage() {
         {/* Toast Notification (Anti-Slop Clean SVGs) */}
         {feedback && (
           <div
+            role={feedback.type === "error" ? "alert" : "status"}
+            aria-live="polite"
             className={`p-4 rounded-2xl border flex items-center justify-between gap-4 shadow-lg animate-in fade-in slide-in-from-top-2 duration-300 ${
               feedback.type === "success"
                 ? "bg-emerald-50/95 border-emerald-200/80 text-emerald-900"
@@ -413,9 +362,50 @@ export default function RecruiterApplicationsPage() {
         {viewMode === "table" ? (
           <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             {loading ? (
-              <div className="py-20 text-center text-xs text-slate-400">Memuat daftar pelamar...</div>
+              <div className="py-20 text-center text-xs text-slate-500" role="status">
+                Memuat daftar pelamar...
+              </div>
+            ) : errorMessage ? (
+              <div className="px-6 py-16 text-center" role="alert">
+                <p className="text-sm font-semibold text-slate-900">
+                  Daftar lamaran gagal dimuat
+                </p>
+                <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{errorMessage}</p>
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((key) => key + 1)}
+                  className="mt-4 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dd1567]"
+                >
+                  Coba lagi
+                </button>
+              </div>
+            ) : applications.length === 0 ? (
+              <div className="px-6 py-16 text-center">
+                <p className="text-sm font-semibold text-slate-900">Belum ada lamaran</p>
+                <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">
+                  Lamaran akan muncul di sini setelah pencari kerja melamar lowongan
+                  perusahaan Anda.
+                </p>
+              </div>
             ) : filteredApps.length === 0 ? (
-              <div className="py-16 text-center text-xs text-slate-400">Tidak ada pelamar dalam kriteria ini.</div>
+              <div className="px-6 py-16 text-center">
+                <p className="text-sm font-semibold text-slate-900">
+                  Tidak ada lamaran pada filter ini
+                </p>
+                <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">
+                  Ubah kata kunci pencarian atau pilih tab status lain.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setActiveFilter("all");
+                  }}
+                  className="mt-4 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dd1567]"
+                >
+                  Reset filter
+                </button>
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
@@ -431,7 +421,7 @@ export default function RecruiterApplicationsPage() {
                   <tbody className="divide-y divide-slate-100 text-sm">
                     {filteredApps.map((app) => {
                       const isUpdating = updatingId === app.id;
-                      const config = STATUS_COLOR_CONFIG[app.status];
+                      const config = STATUS_COLOR_CONFIG[app.status] ?? STATUS_COLOR_CONFIG.submitted;
                       const displayName = app.applicantName ?? app.candidateCode;
                       const initials = displayName
                         .replace(/^Kandidat #/, "")
@@ -501,14 +491,29 @@ export default function RecruiterApplicationsPage() {
                                   onChange={(e) =>
                                     handleStatusChange(app.id, e.target.value as ApplicationStatus)
                                   }
-                                  disabled={app.status === "cancelled"}
-                                  className="text-xs font-semibold bg-white border border-slate-200 hover:border-slate-300 text-slate-700 py-1.5 px-3 rounded-xl shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#dd1567]/20 cursor-pointer disabled:opacity-50"
+                                  disabled={
+                                    isUpdating ||
+                                    app.status === "cancelled" ||
+                                    app.status === "withdrawn"
+                                  }
+                                  aria-label={`Ubah status lamaran ${displayName}`}
+                                  className="text-xs font-semibold bg-white border border-slate-200 hover:border-slate-300 text-slate-700 py-1.5 px-3 rounded-xl shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#dd1567]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                  {APPLICATION_STATUSES.filter((s) => s !== "cancelled").map((s) => (
-                                    <option key={s} value={s}>
-                                      Pindah ke: {STATUS_LABELS[s]}
-                                    </option>
-                                  ))}
+                                  {[
+                                    ...new Set<ApplicationStatus>([
+                                      ...APPLICATION_STATUSES.filter((s) => s !== "cancelled"),
+                                      app.status,
+                                    ]),
+                                  ].map((status) => {
+                                    const label = STATUS_LABELS[status] ?? status;
+                                    return (
+                                      <option key={status} value={status}>
+                                        {status === app.status
+                                          ? `Saat ini: ${label}`
+                                          : `Pindah ke: ${label}`}
+                                      </option>
+                                    );
+                                  })}
                                 </select>
                               )}
                             </div>
@@ -520,6 +525,30 @@ export default function RecruiterApplicationsPage() {
                 </table>
               </div>
             )}
+          </div>
+        ) : loading ? (
+          <div className="py-20 text-center text-xs text-slate-500" role="status">
+            Memuat daftar pelamar...
+          </div>
+        ) : errorMessage ? (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6" role="alert">
+            <p className="text-sm font-semibold text-rose-900">Daftar lamaran gagal dimuat</p>
+            <p className="mt-1 text-xs text-rose-800">{errorMessage}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="mt-4 rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+            >
+              Coba lagi
+            </button>
+          </div>
+        ) : applications.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+            <p className="text-sm font-semibold text-slate-900">Belum ada lamaran</p>
+            <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">
+              Lamaran akan muncul di sini setelah pencari kerja melamar lowongan
+              perusahaan Anda.
+            </p>
           </div>
         ) : (
           /* View Mode 2: Kanban Board */

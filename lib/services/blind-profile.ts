@@ -1,8 +1,23 @@
+import { APPLICATION_STATUSES, type ApplicationStatus } from "@/types/database";
 import { calculateSkillMatchScore, type JobSkillRequirement } from "@/lib/matching/skill-match";
 import { maskedCandidateCode } from "@/lib/services/candidate-code";
 import { AppError } from "@/lib/utils/errors";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabaseEnv } from "@/lib/supabase/config";
+
+/**
+ * Blind screening for a vacancy.
+ *
+ * Every value returned here comes from the database. There is no sample or
+ * fallback dataset: when the data cannot be read, the caller gets an error
+ * instead of invented candidates.
+ *
+ * Identity fields (name, email, phone, avatar, gender, address) are never
+ * selected from `public.users`; the only profile column read is `bio`, which
+ * feeds the competence summary. `educationLevel` and `experienceYears` have no
+ * column in the schema yet, so they are returned as null and the UI says
+ * "Belum diisi" rather than showing an invented value.
+ */
 
 export interface RawCandidateProfile {
   id: string;
@@ -16,11 +31,11 @@ export interface RawCandidateProfile {
   gender?: string;
   address?: string;
   // Non-identifying screening fields:
-  status: "screening" | "interview" | "review" | "accepted" | "rejected";
+  status: ApplicationStatus;
   appliedAt: string;
-  educationLevel: string;
-  experienceYears: number;
-  experienceSummary: string;
+  educationLevel?: string | null;
+  experienceYears?: number | null;
+  experienceSummary?: string | null;
   skills: string[];
   portfolio: Array<{
     title: string;
@@ -44,11 +59,14 @@ export interface BlindApplicantProfile {
   id: string;
   candidateCode: string;
   jobId: string;
-  status: "screening" | "interview" | "review" | "accepted" | "rejected";
+  status: ApplicationStatus;
   appliedAt: string;
-  educationLevel: string;
-  experienceYears: number;
-  experienceSummary: string;
+  /** Null until the profile records an education value (no column exists yet). */
+  educationLevel: string | null;
+  /** Null until the profile records an experience value (no column exists yet). */
+  experienceYears: number | null;
+  /** From `public.users.bio`; null when the applicant has not written one. */
+  experienceSummary: string | null;
   skills: BlindSkill[];
   matchScore: number | null;
   matchScoreDisplay: string | null;
@@ -117,9 +135,9 @@ export function sanitizeBlindProfile(
     jobId: raw.jobId,
     status: raw.status,
     appliedAt: raw.appliedAt,
-    educationLevel: raw.educationLevel,
-    experienceYears: raw.experienceYears,
-    experienceSummary: raw.experienceSummary,
+    educationLevel: raw.educationLevel ?? null,
+    experienceYears: raw.experienceYears ?? null,
+    experienceSummary: raw.experienceSummary ?? null,
     skills,
     matchScore,
     matchScoreDisplay,
@@ -139,108 +157,44 @@ export function assertNoPiiLeaked(obj: Record<string, unknown>): boolean {
   return true;
 }
 
-// Sample fallback dataset for testing and demonstration when DB tables are empty
-const FALLBACK_JOB_INFO: Record<string, JobScreeningInfo> = {
-  default: {
-    id: "job-fe-01",
-    title: "Senior Frontend Engineer",
-    department: "Engineering",
-    requiredSkills: [
-      { skillName: "React", weight: 3 },
-      { skillName: "TypeScript", weight: 3 },
-      { skillName: "Next.js", weight: 2 },
-      { skillName: "Tailwind CSS", weight: 2 },
-      { skillName: "Vitest", weight: 1 },
-    ],
-  },
-};
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const SAMPLE_APPLICANTS: RawCandidateProfile[] = [
-  {
-    id: "app-001",
-    applicantId: "usr-8f3a12bc",
-    jobId: "job-fe-01",
-    fullName: "Ahmad Rizky Pratama", // MUST BE REDACTED
-    email: "ahmad.rizky@example.com", // MUST BE REDACTED
-    phoneNumber: "+6281234567890", // MUST BE REDACTED
-    avatarPath: "/avatars/ahmad.jpg", // MUST BE REDACTED
-    gender: "Laki-laki", // MUST BE REDACTED
-    status: "screening",
-    appliedAt: "2026-11-12T08:30:00Z",
-    educationLevel: "S1 Teknik Informatika",
-    experienceYears: 4,
-    experienceSummary:
-      "4 tahun pengalaman mengembangkan aplikasi web enterprise dengan fokus pada performa frontend, state management, dan design system yang aksesibel.",
-    skills: ["React", "TypeScript", "Next.js", "Tailwind CSS", "REST API", "Git"],
-    portfolio: [
-      {
-        title: "Platform E-Commerce Inklusif",
-        description:
-          "Membangun storefront performa tinggi dengan dukungan screen reader dan optimasi Core Web Vitals.",
-        techStack: ["Next.js", "React", "Tailwind CSS", "TypeScript"],
-      },
-      {
-        title: "Sistem Manajemen Desain Komponen",
-        description:
-          "Membuat pustaka komponen UI berbasis token desain untuk menyelaraskan tampilan lintas tim.",
-        techStack: ["TypeScript", "Tailwind CSS", "React"],
-      },
-    ],
-  },
-  {
-    id: "app-002",
-    applicantId: "usr-92c4e10a",
-    jobId: "job-fe-01",
-    fullName: "Siti Nurhaliza Putri", // MUST BE REDACTED
-    email: "siti.nur@example.com", // MUST BE REDACTED
-    phoneNumber: "+6281987654321", // MUST BE REDACTED
-    gender: "Perempuan", // MUST BE REDACTED
-    status: "screening",
-    appliedAt: "2026-11-13T10:15:00Z",
-    educationLevel: "S1 Sistem Informasi",
-    experienceYears: 3,
-    experienceSummary:
-      "3 tahun pengalaman spesialisasi di React ecosystem dan implementasi automated testing untuk produk SaaS.",
-    skills: ["React", "TypeScript", "Vitest", "Tailwind CSS", "Jest"],
-    portfolio: [
-      {
-        title: "Dashboard Analitik Real-time",
-        description:
-          "Membangun visualisasi data interaktif dengan chart modular dan pengujian unit komprehensif.",
-        techStack: ["React", "TypeScript", "Vitest"],
-      },
-    ],
-  },
-  {
-    id: "app-003",
-    applicantId: "usr-4d11b988",
-    jobId: "job-fe-01",
-    fullName: "Budi Santoso", // MUST BE REDACTED
-    email: "budi.santoso@example.com", // MUST BE REDACTED
-    phoneNumber: "+6285211223344", // MUST BE REDACTED
-    gender: "Laki-laki", // MUST BE REDACTED
-    status: "review",
-    appliedAt: "2026-11-10T14:00:00Z",
-    educationLevel: "D3 Manajemen Informatika",
-    experienceYears: 2,
-    experienceSummary:
-      "2 tahun pengalaman sebagai web developer yang antusias membangun antarmuka web modern dan responsif.",
-    skills: ["JavaScript", "React", "HTML5", "CSS3", "Bootstrap"],
-    portfolio: [
-      {
-        title: "Portal Informasi Komunitas",
-        description:
-          "Mengembangkan aplikasi web portal informasi dengan integrasi API publik dan tata letak responsif.",
-        techStack: ["React", "JavaScript", "HTML5"],
-      },
-    ],
-  },
-];
+/**
+ * `jobs.requirements` is free text (the weighted skill model is still OPEN-002),
+ * so it is split into individual skill names. No weight is attached: inventing
+ * one would change the match score.
+ */
+function parseJobRequirements(raw: string | null | undefined): JobSkillRequirement[] {
+  if (!raw) return [];
+
+  const seen = new Set<string>();
+  const requirements: JobSkillRequirement[] = [];
+
+  for (const part of raw.split(/[,;\n]+/)) {
+    const skillName = part.trim();
+    if (skillName.length === 0) continue;
+    const key = skillName.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    requirements.push({ skillName });
+    if (requirements.length >= 50) break;
+  }
+
+  return requirements;
+}
+
+/** Unknown legacy values are surfaced as `submitted` instead of being invented. */
+function toApplicationStatus(value: unknown): ApplicationStatus {
+  return (APPLICATION_STATUSES as readonly string[]).includes(value as string)
+    ? (value as ApplicationStatus)
+    : "submitted";
+}
 
 /**
  * Retrieves blind profiles for a given job.
- * Enforces server-side authorization: only 'recruiter' and 'admin' roles are permitted.
- * Redacts all personal identifying data before returning.
+ * Enforces server-side authorization: only 'recruiter' and 'admin' are allowed,
+ * and RLS further scopes the rows to the caller's company.
  */
 export async function getBlindApplicantsForJob(
   jobId: string,
@@ -257,113 +211,121 @@ export async function getBlindApplicantsForJob(
     );
   }
 
-  // Attempt to read from Supabase if configured and tables exist
-  if (hasSupabaseEnv()) {
-    try {
-      const supabase = await createClient();
-
-      // Check for job info
-      const { data: jobData } = await supabase
-        .from("jobs")
-        .select("id, title, requirements")
-        .eq("id", jobId)
-        .maybeSingle();
-
-      // Check for real applications
-      const { data: appsData } = await supabase
-        .from("applications")
-        .select("id, job_id, applicant_id, status, created_at")
-        .eq("job_id", jobId);
-
-      if (jobData && appsData && appsData.length > 0) {
-        // Parse job requirements
-        const requirements: JobSkillRequirement[] = [];
-        if (jobData.requirements) {
-          jobData.requirements
-            .split(/[,;\n]+/)
-            .map((s: string) => s.trim())
-            .filter(Boolean)
-            .forEach((skillName: string) => {
-              requirements.push({ skillName, weight: 1 });
-            });
-        }
-
-        const jobInfo: JobScreeningInfo = {
-          id: jobData.id,
-          title: jobData.title,
-          requiredSkills: requirements.length > 0 ? requirements : FALLBACK_JOB_INFO.default.requiredSkills,
-        };
-
-        // Fetch skills for applicants without fetching identifying user data
-        const applicantUserIds = appsData.map((a: { applicant_id: string }) => a.applicant_id);
-        const { data: skillsData } = await supabase
-          .from("user_skills")
-          .select("user_id, skill_name")
-          .in("user_id", applicantUserIds);
-
-        const skillsByUser = new Map<string, string[]>();
-        (skillsData || []).forEach((row: { user_id: string; skill_name: string }) => {
-          const list = skillsByUser.get(row.user_id) || [];
-          list.push(row.skill_name);
-          skillsByUser.set(row.user_id, list);
-        });
-
-        const blindProfiles: BlindApplicantProfile[] = appsData.map((app: {
-          id: string;
-          job_id: string;
-          applicant_id: string;
-          status: string;
-          created_at: string;
-        }) => {
-          const candidateSkills = skillsByUser.get(app.applicant_id) || [];
-          return sanitizeBlindProfile(
-            {
-              id: app.id,
-              applicantId: app.applicant_id,
-              jobId: app.job_id,
-              status: (app.status as "screening" | "interview" | "review" | "accepted" | "rejected") || "screening",
-              appliedAt: app.created_at,
-              educationLevel: "Tersamar (Sesuai Kualifikasi)",
-              experienceYears: 2,
-              experienceSummary: "Data pengalaman pelamar terverifikasi.",
-              skills: candidateSkills,
-              portfolio: [],
-            },
-            jobInfo.requiredSkills,
-          );
-        });
-
-        return {
-          job: jobInfo,
-          applicants: blindProfiles,
-        };
-      }
-    } catch (error) {
-      // Do not swallow this: a failed query here is why the screening page falls
-      // back to sample data, and hiding it made the outage invisible.
-      console.error(
-        "getBlindApplicantsForJob: screening query failed, falling back to sample data:",
-        error instanceof Error ? error.message : "unknown error",
-      );
-    }
+  if (!UUID_PATTERN.test(jobId)) {
+    throw new AppError("ID lowongan tidak valid.", "INVALID_JOB_ID", 400);
   }
 
-  // Fallback demo dataset for development / testing
-  const job = FALLBACK_JOB_INFO[jobId] || {
-    id: jobId,
-    title: `Lowongan Pekerjaan #${jobId}`,
-    requiredSkills: FALLBACK_JOB_INFO.default.requiredSkills,
+  if (!hasSupabaseEnv()) {
+    throw new AppError(
+      "Data screening belum tersedia karena koneksi database belum dikonfigurasi.",
+      "SCREENING_UNAVAILABLE",
+      503,
+    );
+  }
+
+  const supabase = await createClient();
+
+  const { data: jobData, error: jobError } = await supabase
+    .from("jobs")
+    .select("id, title, requirements")
+    .eq("id", jobId)
+    .maybeSingle();
+
+  if (jobError) {
+    console.error("getBlindApplicantsForJob: job query failed", jobError.code);
+    throw new AppError("Gagal memuat data lowongan.", "DB_ERROR", 500);
+  }
+
+  // A vacancy outside the caller's scope is reported as not found, so the API
+  // does not confirm the existence of another company's records.
+  if (!jobData) {
+    throw new AppError(
+      "Lowongan tidak ditemukan atau bukan milik perusahaan Anda.",
+      "NOT_FOUND",
+      404,
+    );
+  }
+
+  const jobInfo: JobScreeningInfo = {
+    id: jobData.id,
+    title: jobData.title,
+    requiredSkills: parseJobRequirements(jobData.requirements),
   };
 
-  const applicants = SAMPLE_APPLICANTS.map((applicant) =>
+  const { data: applications, error: applicationsError } = await supabase
+    .from("applications")
+    .select("id, job_id, applicant_id, status, created_at")
+    .eq("job_id", jobId)
+    .order("created_at", { ascending: false });
+
+  if (applicationsError) {
+    console.error(
+      "getBlindApplicantsForJob: applications query failed",
+      applicationsError.code,
+    );
+    throw new AppError("Gagal memuat daftar pelamar.", "DB_ERROR", 500);
+  }
+
+  if (!applications || applications.length === 0) {
+    return { job: jobInfo, applicants: [] };
+  }
+
+  const applicantIds = [...new Set(applications.map((row) => row.applicant_id))];
+
+  // Only non-identifying columns are requested: `bio` is the competence summary
+  // the applicant wrote. The name is never selected here.
+  const [skillsResult, profileResult] = await Promise.all([
+    supabase.from("user_skills").select("user_id, skill_name").in("user_id", applicantIds),
+    supabase.from("users").select("id, bio").in("id", applicantIds),
+  ]);
+
+  if (skillsResult.error) {
+    console.error(
+      "getBlindApplicantsForJob: skills query failed",
+      skillsResult.error.code,
+    );
+    throw new AppError("Gagal memuat keterampilan pelamar.", "DB_ERROR", 500);
+  }
+  if (profileResult.error) {
+    console.error(
+      "getBlindApplicantsForJob: profile query failed",
+      profileResult.error.code,
+    );
+    throw new AppError("Gagal memuat profil pelamar.", "DB_ERROR", 500);
+  }
+
+  const skillsByUser = new Map<string, string[]>();
+  for (const row of skillsResult.data ?? []) {
+    const list = skillsByUser.get(row.user_id) ?? [];
+    list.push(row.skill_name);
+    skillsByUser.set(row.user_id, list);
+  }
+
+  const bioByUser = new Map<string, string | null>();
+  for (const row of profileResult.data ?? []) {
+    bioByUser.set(row.id, row.bio ?? null);
+  }
+
+  const applicants: BlindApplicantProfile[] = applications.map((application) =>
     sanitizeBlindProfile(
-      { ...applicant, jobId },
-      job.requiredSkills,
+      {
+        id: application.id,
+        applicantId: application.applicant_id,
+        jobId: application.job_id,
+        status: toApplicationStatus(application.status),
+        appliedAt: application.created_at,
+        educationLevel: null,
+        experienceYears: null,
+        experienceSummary: bioByUser.get(application.applicant_id) ?? null,
+        skills: skillsByUser.get(application.applicant_id) ?? [],
+        // Portfolio items are owner-only under RLS (`portfolio_select_own`).
+        // Showing them to a recruiter needs an approved policy (OPEN-001 /
+        // OPEN-015), so nothing is read here and the section stays hidden.
+        portfolio: [],
+      },
+      jobInfo.requiredSkills,
     ),
   );
 
-  return {
-    job,
-    applicants,
-  };
+  return { job: jobInfo, applicants };
 }

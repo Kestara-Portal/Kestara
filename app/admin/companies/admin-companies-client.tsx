@@ -1,77 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { DeleteCompanyModal } from "@/components/companies/delete-company-modal";
 import type { CompanyWithJobCount } from "@/lib/services/companies";
 
 
-const DEMO_COMPANIES: CompanyWithJobCount[] = [
-  {
-    id: "comp-1111-aaaa",
-    name: "PT Nusantara Teknologi Inovasi",
-    industry: "Teknologi Informasi & Cloud",
-    location: "Jakarta Selatan, DKI Jakarta",
-    website: "https://nusantaratekno.example.com",
-    description: "Perusahaan pengembang solusi teknologi cerdas dan infrastruktur cloud terkemuka.",
-    size: "50-200 Karyawan",
-    logo_path: null,
-    status: "active",
-    created_by: null,
-    created_at: new Date(Date.now() - 35 * 86400000).toISOString(),
-    updated_at: new Date().toISOString(),
-    totalJobsCount: 4,
-    activeJobsCount: 3,
-  },
-  {
-    id: "comp-2222-bbbb",
-    name: "PT Duplikasi Sejahtera Mitra",
-    industry: "Logistik & Rantai Pasok",
-    location: "Bekasi, Jawa Barat",
-    website: "https://duplikat-sejahtera.example.com",
-    description: "Entitas perusahaan terduplikasi yang didaftarkan ulang tanpa otorisasi mitra resmi.",
-    size: "20-50 Karyawan",
-    logo_path: null,
-    status: "active",
-    created_by: null,
-    created_at: new Date(Date.now() - 12 * 86400000).toISOString(),
-    updated_at: new Date().toISOString(),
-    totalJobsCount: 2,
-    activeJobsCount: 2,
-  },
-  {
-    id: "comp-3333-cccc",
-    name: "CV Mantan Mitra Karya",
-    industry: "Desain Grafis & Media",
-    location: "Bandung, Jawa Barat",
-    website: "https://mantanmitra.example.com",
-    description: "Mitra kerja sama periode 2024–2025 yang telah resmi mengakhiri nota kesepahaman.",
-    size: "10-25 Karyawan",
-    logo_path: null,
-    status: "active",
-    created_by: null,
-    created_at: new Date(Date.now() - 75 * 86400000).toISOString(),
-    updated_at: new Date().toISOString(),
-    totalJobsCount: 1,
-    activeJobsCount: 1,
-  },
-  {
-    id: "comp-4444-dddd",
-    name: "PT Solusi Finansial Digital",
-    industry: "Fintech & Pembayaran",
-    location: "Tangerang, Banten",
-    website: "https://solusifinansial.example.com",
-    description: "Platform aggregator keuangan mikro inklusif untuk komunitas pencari kerja.",
-    size: "100-500 Karyawan",
-    logo_path: null,
-    status: "active",
-    created_by: null,
-    created_at: new Date(Date.now() - 90 * 86400000).toISOString(),
-    updated_at: new Date().toISOString(),
-    totalJobsCount: 6,
-    activeJobsCount: 5,
-  },
-];
+// The partner directory is read from GET /api/companies. No sample rows: an
+// empty response means no company has registered yet.
 
 type FilterTab = "all" | "active" | "deleted";
 
@@ -88,58 +24,49 @@ export default function AdminCompaniesPage() {
   // State untuk modal konfirmasi penghapusan
   const [selectedCompany, setSelectedCompany] = useState<CompanyWithJobCount | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const loadCompanies = useCallback(async () => {
+    try {
+      const res = await fetch("/api/companies", { cache: "no-store" });
+      const json = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        setCompanies([]);
+        setErrorMessage(json?.error?.message ?? "Daftar perusahaan gagal dimuat dari server.");
+        return;
+      }
+
+      const rows = Array.isArray(json?.data) ? (json.data as CompanyWithJobCount[]) : [];
+      setCompanies(rows);
+      setErrorMessage("");
+    } catch {
+      setCompanies([]);
+      setErrorMessage("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
+    }
+  }, []);
 
   async function handleRefresh() {
     setRefreshing(true);
-    try {
-      const res = await fetch("/api/companies");
-      if (res.ok) {
-        const json = await res.json();
-        if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-          setCompanies(json.data);
-          return;
-        }
-      }
-      setCompanies(DEMO_COMPANIES);
-    } catch {
-      setCompanies(DEMO_COMPANIES);
-    } finally {
-      setRefreshing(false);
-    }
+    setErrorMessage("");
+    await loadCompanies();
+    setRefreshing(false);
   }
 
   useEffect(() => {
-    let isMounted = true;
+    let cancelled = false;
 
-    async function loadCompanies() {
-      try {
-        const res = await fetch("/api/companies");
-        if (res.ok) {
-          const json = await res.json();
-          if (isMounted && json.data && Array.isArray(json.data) && json.data.length > 0) {
-            setCompanies(json.data);
-            setLoading(false);
-            return;
-          }
-        }
-        if (isMounted) {
-          setCompanies(DEMO_COMPANIES);
-          setLoading(false);
-        }
-      } catch {
-        if (isMounted) {
-          setCompanies(DEMO_COMPANIES);
-          setLoading(false);
-        }
-      }
+    async function loadInitial() {
+      await loadCompanies();
+      if (!cancelled) setLoading(false);
     }
 
-    loadCompanies();
+    void loadInitial();
 
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, []);
+  }, [loadCompanies]);
 
   // Filter & Search computation
   const filteredCompanies = useMemo(() => {
@@ -369,7 +296,8 @@ export default function AdminCompaniesPage() {
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                  aria-label="Hapus kata kunci pencarian"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-700 cursor-pointer"
                 >
                   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="18" y1="6" x2="6" y2="18" />
@@ -383,9 +311,29 @@ export default function AdminCompaniesPage() {
 
           {/* Table Area */}
           {loading ? (
-            <div className="py-20 text-center space-y-3">
-              <div className="w-8 h-8 border-3 border-[#dd1567]/20 border-t-[#dd1567] rounded-full animate-spin mx-auto" />
-              <p className="text-xs font-medium text-slate-400 tracking-wide uppercase">Memuat data mitra perusahaan...</p>
+            <div className="py-20 text-center space-y-3" role="status">
+              <div className="w-8 h-8 border-3 border-[#dd1567]/20 border-t-[#dd1567] rounded-full animate-spin mx-auto" aria-hidden="true" />
+              <p className="text-xs font-medium text-slate-500">Memuat data mitra perusahaan...</p>
+            </div>
+          ) : errorMessage ? (
+            <div className="px-6 py-16 text-center" role="alert">
+              <p className="text-sm font-bold text-slate-900">Data mitra gagal dimuat</p>
+              <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{errorMessage}</p>
+              <button
+                type="button"
+                onClick={() => void handleRefresh()}
+                className="mt-4 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dd1567]"
+              >
+                Coba lagi
+              </button>
+            </div>
+          ) : companies.length === 0 ? (
+            <div className="px-6 py-16 text-center">
+              <p className="text-sm font-bold text-slate-900">Belum ada perusahaan terdaftar</p>
+              <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">
+                Direktori akan terisi setelah rekruter atau administrator mendaftarkan
+                profil perusahaan.
+              </p>
             </div>
           ) : filteredCompanies.length === 0 ? (
             <div className="py-16 text-center space-y-3 max-w-sm mx-auto">

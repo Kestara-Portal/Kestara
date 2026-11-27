@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { AuthError, requireRole } from "@/lib/auth/session";
 import BlindScreeningView from "@/components/features/recruiter/blind-screening-view";
 import { getBlindApplicantsForJob } from "@/lib/services/blind-profile";
+import { AppError } from "@/lib/utils/errors";
 
 interface ApplicantsPageProps {
   params: Promise<{ jobId: string }>;
@@ -30,7 +31,39 @@ export default async function ApplicantsPage({
     throw error;
   }
 
-  const { job, applicants } = await getBlindApplicantsForJob(jobId, currentUser.role);
+  let screening;
+  try {
+    screening = await getBlindApplicantsForJob(jobId, currentUser.role);
+  } catch (error) {
+    // A failed query or an out-of-scope vacancy is a state the recruiter can
+    // read, not an HTTP 500.
+    if (error instanceof AppError) {
+      return (
+        <AppShell user={currentUser} title="Screening Pelamar" activePath="/recruiter/applications">
+          <main className="px-4 py-8 sm:px-6 lg:px-8">
+            <div
+              role="alert"
+              className="mx-auto max-w-2xl rounded-2xl border border-red-200 bg-red-50 p-6"
+            >
+              <h1 className="text-lg font-bold text-red-900">
+                Screening tidak dapat dimuat
+              </h1>
+              <p className="mt-1 text-sm text-red-800">{error.message}</p>
+              <Link
+                href="/recruiter/applications"
+                className="mt-4 inline-flex text-sm font-semibold text-red-900 underline underline-offset-2 hover:no-underline"
+              >
+                Kembali ke daftar lamaran
+              </Link>
+            </div>
+          </main>
+        </AppShell>
+      );
+    }
+    throw error;
+  }
+
+  const { job, applicants } = screening;
 
   // Compute summary stats
   const totalApplicants = applicants.length;

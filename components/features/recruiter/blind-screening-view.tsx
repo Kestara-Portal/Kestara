@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import ApplicantCard from "@/components/features/recruiter/applicant-card";
 import MatchScore from "@/components/features/recruiter/match-score";
+import { applicationStatusLabel } from "@/lib/services/application-dto";
 import type {
   BlindApplicantProfile,
   JobScreeningInfo,
 } from "@/lib/services/blind-profile";
+import type { ApplicationStatus } from "@/types/database";
 
 interface BlindScreeningViewProps {
   job: JobScreeningInfo;
@@ -14,7 +16,30 @@ interface BlindScreeningViewProps {
 }
 
 type SortOption = "score-desc" | "score-asc" | "newest";
-type StatusFilter = "all" | "screening" | "review" | "interview" | "rejected";
+type StatusFilter = "all" | ApplicationStatus;
+type Notice = { tone: "success" | "error"; message: string };
+
+const STATUS_BADGE: Record<ApplicationStatus, string> = {
+  submitted: "bg-neutral-100 text-neutral-700 border-neutral-200",
+  under_review: "bg-amber-50 text-amber-800 border-amber-200",
+  shortlisted: "bg-sky-50 text-sky-800 border-sky-200",
+  screening: "bg-amber-50 text-amber-800 border-amber-200",
+  interview: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  assessment: "bg-indigo-50 text-indigo-800 border-indigo-200",
+  accepted: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  rejected: "bg-neutral-100 text-neutral-600 border-neutral-200",
+  withdrawn: "bg-neutral-100 text-neutral-500 border-neutral-200",
+  cancelled: "bg-neutral-100 text-neutral-500 border-neutral-200",
+};
+
+// The label comes from the same map the API uses, so a status never renders as
+// an invented word.
+function getStatusBadge(status: ApplicationStatus) {
+  return {
+    label: applicationStatusLabel(status),
+    className: STATUS_BADGE[status] ?? STATUS_BADGE.submitted,
+  };
+}
 
 export default function BlindScreeningView({
   job,
@@ -25,64 +50,66 @@ export default function BlindScreeningView({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [sortBy, setSortBy] = useState<SortOption>("score-desc");
   const [searchSkill, setSearchSkill] = useState("");
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
 
-  // Status badge style helper
-  function getStatusBadge(status: BlindApplicantProfile["status"]) {
-    switch (status) {
-      case "screening":
-        return {
-          label: "Tahap Screening",
-          className: "bg-amber-50 text-amber-800 border-amber-200",
-        };
-      case "interview":
-        return {
-          label: "Lolos ke Wawancara",
-          className: "bg-emerald-50 text-emerald-800 border-emerald-200",
-        };
-      case "review":
-        return {
-          label: "Sedang Ditinjau",
-          className: "bg-blue-50 text-blue-800 border-blue-200",
-        };
-      case "rejected":
-        return {
-          label: "Tidak Lolos",
-          className: "bg-neutral-100 text-neutral-600 border-neutral-200",
-        };
-      default:
-        return {
-          label: status,
-          className: "bg-neutral-100 text-neutral-700 border-neutral-200",
-        };
-    }
-  }
-
-  // Handle status update simulation
-  function handleUpdateStatus(
+  // Persists the decision before announcing it. A failed request leaves the row
+  // untouched and shows the server's reason.
+  async function handleUpdateStatus(
     applicantId: string,
-    newStatus: BlindApplicantProfile["status"],
-  ) {
-    setApplicants((prev) =>
-      prev.map((app) =>
-        app.id === applicantId ? { ...app, status: newStatus } : app,
-      ),
-    );
-
+    newStatus: ApplicationStatus,
+  ): Promise<boolean> {
     const target = applicants.find((a) => a.id === applicantId);
-    const code = target?.candidateCode || "Kandidat";
+    const code = target?.candidateCode ?? "Kandidat";
 
-    if (newStatus === "interview") {
-      setActionNotice(`${code} berhasil diloloskan ke tahap wawancara.`);
-    } else if (newStatus === "rejected") {
-      setActionNotice(`${code} ditandai tidak memenuhi kualifikasi screening.`);
-    } else {
-      setActionNotice(`Status ${code} diperbarui.`);
+    setPendingId(applicantId);
+    setNotice(null);
+
+    try {
+      const response = await fetch(`/api/applications/${applicantId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setNotice({
+          tone: "error",
+          message:
+            response.status === 401
+              ? "Sesi Anda sudah berakhir. Muat ulang halaman lalu masuk kembali."
+              : response.status === 403
+                ? "Anda tidak berwenang mengubah status kandidat ini."
+                : result?.error?.message ?? "Status kandidat gagal diperbarui.",
+        });
+        return false;
+      }
+
+      const appliedStatus: ApplicationStatus = result?.data?.newStatus ?? newStatus;
+
+      setApplicants((prev) =>
+        prev.map((app) =>
+          app.id === applicantId ? { ...app, status: appliedStatus } : app,
+        ),
+      );
+
+      setNotice({
+        tone: "success",
+        message:
+          result?.data?.message ??
+          `${code} kini berstatus "${applicationStatusLabel(appliedStatus)}".`,
+      });
+      return true;
+    } catch {
+      setNotice({
+        tone: "error",
+        message: "Tidak dapat menghubungi server. Status kandidat belum tersimpan.",
+      });
+      return false;
+    } finally {
+      setPendingId(null);
     }
-
-    setTimeout(() => {
-      setActionNotice(null);
-    }, 4000);
   }
 
   // Filter and sort applicants
@@ -117,18 +144,22 @@ export default function BlindScreeningView({
 
   return (
     <div className="space-y-6">
-      {/* Toast Notice */}
-      {actionNotice && (
+      {/* Action notice: success only after the server confirmed the change */}
+      {notice && (
         <div
-          role="status"
+          role={notice.tone === "error" ? "alert" : "status"}
           aria-live="polite"
-          className="rounded-lg border border-brand/30 bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark shadow-sm flex items-center justify-between"
+          className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-sm ${
+            notice.tone === "error"
+              ? "border-red-200 bg-red-50 text-red-800"
+              : "border-brand/30 bg-brand-soft text-brand-dark"
+          }`}
         >
-          <span>{actionNotice}</span>
+          <span>{notice.message}</span>
           <button
             type="button"
-            onClick={() => setActionNotice(null)}
-            className="text-brand-dark/70 hover:text-brand-dark text-xs underline"
+            onClick={() => setNotice(null)}
+            className="text-xs underline underline-offset-2 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
           >
             Tutup
           </button>
@@ -165,10 +196,12 @@ export default function BlindScreeningView({
               className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
             >
               <option value="all">Semua Status ({applicants.length})</option>
-              <option value="screening">Tahap Screening</option>
-              <option value="review">Sedang Ditinjau</option>
-              <option value="interview">Lolos ke Wawancara</option>
-              <option value="rejected">Tidak Lolos</option>
+              {[...new Set(applicants.map((applicant) => applicant.status))].map((status) => (
+                <option key={status} value={status}>
+                  {applicationStatusLabel(status)} (
+                  {applicants.filter((applicant) => applicant.status === status).length})
+                </option>
+              ))}
             </select>
           </div>
 
@@ -225,7 +258,15 @@ export default function BlindScreeningView({
 
       {/* Applicants List */}
       <div className="space-y-4">
-        {filteredApplicants.length === 0 ? (
+        {applicants.length === 0 ? (
+          <div className="rounded-xl border border-neutral-200 bg-white p-10 text-center">
+            <h3 className="text-base font-semibold text-neutral-900">Belum ada lamaran</h3>
+            <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
+              Belum ada pencari kerja yang melamar lowongan ini. Daftar akan terisi
+              setelah lamaran masuk.
+            </p>
+          </div>
+        ) : filteredApplicants.length === 0 ? (
           <div className="rounded-xl border border-neutral-200 bg-white p-10 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-500">
               <svg
@@ -248,10 +289,23 @@ export default function BlindScreeningView({
             <p className="mt-1 text-sm text-neutral-500 max-w-md mx-auto">
               Tidak ditemukan kandidat dengan kriteria filter yang dipilih. Coba atur ulang filter pencarian keterampilan atau status.
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchSkill("");
+                setStatusFilter("all");
+              }}
+              className="mt-4 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Reset filter
+            </button>
           </div>
         ) : (
           filteredApplicants.map((applicant) => {
             const statusInfo = getStatusBadge(applicant.status);
+            const isPending = pendingId === applicant.id;
+            const isTerminal =
+              applicant.status === "withdrawn" || applicant.status === "cancelled";
             return (
               <ApplicantCard key={applicant.id}>
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -283,23 +337,41 @@ export default function BlindScreeningView({
                         {statusInfo.label}
                       </span>
 
-                      {/* Blind Mode Guarantee Pill */}
+                      {/* Blind mode label: states what the recruiter sees */}
                       <span className="text-xs text-neutral-500 bg-neutral-50 px-2 py-0.5 rounded border border-neutral-200">
-                        Blind Profile Terproteksi
+                        Identitas tersamar
                       </span>
                     </div>
 
-                    {/* Qualifications Summary */}
+                    {/* Qualifications Summary (from the applicant's own bio) */}
                     <p className="text-sm text-neutral-700 leading-relaxed">
-                      {applicant.experienceSummary}
+                      {applicant.experienceSummary ?? (
+                        <span className="text-neutral-500">
+                          Pelamar belum mengisi ringkasan profil.
+                        </span>
+                      )}
                     </p>
 
                     {/* Metadata details */}
                     <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-neutral-500">
-                      <span>Pendidikan: <strong>{applicant.educationLevel}</strong></span>
-                      <span>•</span>
-                      <span>Pengalaman: <strong>{applicant.experienceYears} tahun</strong></span>
-                      <span>•</span>
+                      <span>
+                        Pendidikan:{" "}
+                        <strong className={applicant.educationLevel ? "" : "font-normal italic"}>
+                          {applicant.educationLevel ?? "Belum diisi"}
+                        </strong>
+                      </span>
+                      <span aria-hidden="true">•</span>
+                      <span>
+                        Pengalaman:{" "}
+                        <strong
+                          className={applicant.experienceYears !== null ? "" : "font-normal italic"}
+                        >
+                          {applicant.experienceYears !== null
+                            ? `${applicant.experienceYears} tahun`
+                            : "Belum diisi"}
+                        </strong>
+                      </span>
+                      <span aria-hidden="true">•</span>
                       <span>
                         Melamar pada:{" "}
                         {new Date(applicant.appliedAt).toLocaleDateString("id-ID", {
@@ -348,28 +420,32 @@ export default function BlindScreeningView({
                       <button
                         type="button"
                         onClick={() => setSelectedApplicant(applicant)}
-                        className="flex-1 md:w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:border-neutral-400 transition"
+                        className="flex-1 md:w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:border-neutral-400 transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                       >
                         Lihat Berkas Tersamar
                       </button>
 
-                      {applicant.status !== "interview" && (
+                      {!isTerminal && applicant.status !== "interview" && (
                         <button
                           type="button"
                           onClick={() => handleUpdateStatus(applicant.id, "interview")}
-                          className="flex-1 md:w-full rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-hover transition"
+                          disabled={isPending}
+                          aria-busy={isPending}
+                          className="flex-1 md:w-full rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-hover transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         >
-                          Loloskan ke Wawancara
+                          {isPending ? "Menyimpan..." : "Loloskan ke Wawancara"}
                         </button>
                       )}
 
-                      {applicant.status !== "rejected" && (
+                      {!isTerminal && applicant.status !== "rejected" && (
                         <button
                           type="button"
                           onClick={() => handleUpdateStatus(applicant.id, "rejected")}
-                          className="flex-1 md:w-full rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-50 hover:text-red-700 transition"
+                          disabled={isPending}
+                          aria-busy={isPending}
+                          className="flex-1 md:w-full rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-50 hover:text-red-700 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         >
-                          Tolak
+                          {isPending ? "Menyimpan..." : "Tolak"}
                         </button>
                       )}
                     </div>
@@ -413,10 +489,14 @@ export default function BlindScreeningView({
             {/* Privacy Shield Notice */}
             <div className="mt-4 rounded-xl border border-brand/20 bg-brand-soft p-4 text-xs text-neutral-700">
               <p className="font-semibold text-brand-dark mb-1">
-                Jaminan Privasi & Seleksi Bebas Bias
+                Data yang Disembunyikan
               </p>
               <p>
-                Seluruh data PII (nama lengkap, foto profil, jenis kelamin, usia, dan kontak pribadi) disaring di server dan tidak dikirimkan ke perangkat peramban. Identitas kandidat hanya akan dibuka pada tahap wawancara sesuai ketentuan Kestara.
+                Kolom identitas (nama, email, telepon, foto, jenis kelamin, alamat)
+                tidak pernah diminta dari database pada tampilan screening ini. Satu-satunya
+                data profil yang dibaca adalah bio yang ditulis pelamar. Pada daftar lamaran,
+                nama kandidat baru ditampilkan setelah status mencapai tahap wawancara
+                (aturan sementara, menunggu keputusan OPEN-001).
               </p>
             </div>
 
@@ -431,13 +511,15 @@ export default function BlindScreeningView({
               <div className="rounded-xl border border-neutral-200 p-3 bg-neutral-50">
                 <p className="text-xs text-neutral-500 font-medium">Pengalaman Kerja</p>
                 <p className="mt-1 text-base font-semibold text-neutral-800">
-                  {selectedApplicant.experienceYears} Tahun
+                  {selectedApplicant.experienceYears !== null
+                    ? `${selectedApplicant.experienceYears} Tahun`
+                    : "Belum diisi"}
                 </p>
               </div>
               <div className="rounded-xl border border-neutral-200 p-3 bg-neutral-50 col-span-2 md:col-span-1">
                 <p className="text-xs text-neutral-500 font-medium">Pendidikan</p>
                 <p className="mt-1 text-sm font-semibold text-neutral-800">
-                  {selectedApplicant.educationLevel}
+                  {selectedApplicant.educationLevel ?? "Belum diisi"}
                 </p>
               </div>
             </div>
@@ -519,16 +601,22 @@ export default function BlindScreeningView({
               >
                 Tutup
               </button>
-              {selectedApplicant.status !== "interview" && (
+              {selectedApplicant.status !== "interview" &&
+                selectedApplicant.status !== "withdrawn" &&
+                selectedApplicant.status !== "cancelled" && (
                 <button
                   type="button"
-                  onClick={() => {
-                    handleUpdateStatus(selectedApplicant.id, "interview");
-                    setSelectedApplicant(null);
+                  disabled={pendingId === selectedApplicant.id}
+                  aria-busy={pendingId === selectedApplicant.id}
+                  onClick={async () => {
+                    const ok = await handleUpdateStatus(selectedApplicant.id, "interview");
+                    if (ok) setSelectedApplicant(null);
                   }}
-                  className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-hover"
+                  className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-hover cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
-                  Loloskan ke Wawancara
+                  {pendingId === selectedApplicant.id
+                    ? "Menyimpan..."
+                    : "Loloskan ke Wawancara"}
                 </button>
               )}
             </div>

@@ -88,11 +88,17 @@ describe("Blind Profile Service & Privacy Guarantees", () => {
     ).rejects.toThrow(/Akses ditolak/);
   });
 
-  it("permits access to recruiters and admins", async () => {
-    const recruiterResult = await getBlindApplicantsForJob("job-101", "recruiter");
-    expect(recruiterResult.applicants.length).toBeGreaterThan(0);
+  it("rejects a malformed job id before touching the database", async () => {
+    await expect(getBlindApplicantsForJob("not-a-uuid", "recruiter")).rejects.toThrow(
+      /ID lowongan tidak valid/,
+    );
+  });
 
-    const adminResult = await getBlindApplicantsForJob("job-101", "admin");
-    expect(adminResult.applicants.length).toBeGreaterThan(0);
+  it("fails loudly instead of inventing applicants when the database is unavailable", async () => {
+    // No Supabase environment in the test runner: the service must report the
+    // outage rather than return sample candidates.
+    await expect(
+      getBlindApplicantsForJob("11111111-1111-4111-8111-111111111111", "recruiter"),
+    ).rejects.toThrow(/belum tersedia/i);
   });
 });
