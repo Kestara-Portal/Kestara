@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import AdminCompaniesClient from "./admin-companies-client";
 
 export const metadata = {
-  title: "Kelola Perusahaan — Admin Kestara",
+  title: "Kelola Perusahaan",
 };
 
 export default function AdminCompaniesPage() {

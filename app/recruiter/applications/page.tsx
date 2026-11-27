@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import RecruiterApplicationsClient from "./recruiter-applications-client";
 
 export const metadata = {
-  title: "Kelola Lamaran — Kestara",
+  title: "Kelola Lamaran",
 };
 
 export default function RecruiterApplicationsPage() {

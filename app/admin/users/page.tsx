@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { DeactivateAccountsClient } from "./deactivate-accounts-client";
 
 export const metadata = {
-  title: "Penonaktifan Akun Pelanggar — Admin Kestara",
+  title: "Penonaktifan Akun Pelanggar",
 };
 
 async function AdminDeactivateUsersContent() {

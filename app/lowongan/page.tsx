@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { VacancyList } from "./vacancy-list";
 
 export const metadata = {
-  title: "Daftar Lowongan — Kestara",
+  title: "Daftar Lowongan",
 };
 
 // Reads the session cookie to render the signed-in shell; not prerenderable.
