@@ -22,7 +22,7 @@ Never invent a Jira key. Do not push directly to `main`.
 
 - **Data layer:** add a new versioned migration in `supabase/migrations/` for any schema/RLS change (never edit applied migrations). Include constraints, indexes, RLS, and grants.
 - **Application layer:** add validation (`lib/validations/`), use-case/service logic (`lib/services/`), authorization (`requireUser`/`requireRole`), and a route handler or server action. Return the standard response envelope.
-- **Presentation layer:** build the page/form using Green Teal tokens, with loading, empty, error, and success states.
+- **Presentation layer:** build the page/form using Magenta tokens, with loading, empty, error, and success states.
 
 ## 4. Security checklist
 

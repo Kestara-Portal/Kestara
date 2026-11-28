@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
@@ -25,6 +26,10 @@ export default function AdminCompaniesPage() {
 }
 
 async function AdminCompaniesContent() {
+  // The session read below validates the Supabase token expiry against the
+  // current time, which cannot be prerendered. Opt into request-time rendering
+  // before touching it (Cache Components: blocking-prerender-current-time).
+  await connection();
   const user = await getCurrentUser();
   if (!user) {
     redirect("/auth/login");

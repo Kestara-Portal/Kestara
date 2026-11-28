@@ -41,7 +41,7 @@ Treat the following as approved project direction unless the Project Owner expli
 - The selected target backend platform is Supabase, using PostgreSQL, Supabase Auth, Supabase Storage, and Row Level Security (RLS).
 - The project is planned for a full migration from the existing MySQL, Prisma, and NextAuth implementation to Supabase.
 - The Supabase project has not yet been created. Do not assume that credentials, remote database, buckets, policies, or migrations already exist.
-- Green Teal is the approved visual direction. Primary brand color: `#176B62`.
+- Magenta is the approved visual direction. Primary brand color: `#A21CAF`.
 - Skills Matrix and Portfolio management apply to all three public roles: Jobseeker, Mentor, and Recruiter. Admin is not required to maintain a professional skills matrix or portfolio.
 - The lecturer's Jira decomposition rule is: one module is represented as one Epic; each CRUD operation (Create, Read, Update, Delete) is a separate PBI/User Story under that module. Do not combine all four CRUD operations into one PBI.
 - Jira is used to manage work status and assignments; GitHub is the source of code; approved project documentation records requirements and technical decisions.
@@ -159,7 +159,7 @@ The Project Owner retains authority to authorize repository-level maintenance an
 
 ## 10. UI and accessibility rules
 
-- Use Green Teal as the primary visual direction, with `#176B62` as the primary brand color.
+- Use Magenta as the primary visual direction, with `#A21CAF` as the primary brand color.
 - Keep the interface clean, responsive, and consistent across the four roles.
 - Use semantic HTML, keyboard-accessible controls, visible focus states, labels for form fields, and sufficient color contrast.
 - Do not copy the visual identity or page layouts of reference websites. Use them only as product/UX inspiration:

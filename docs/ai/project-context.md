@@ -44,8 +44,8 @@ One module = one Epic. Each CRUD operation (Create, Read, Update, Delete) is a s
 
 ## Design
 
-- Green Teal direction.
-- Primary color used in drafts: `#176B62`.
+- Magenta direction.
+- Primary color: `#A21CAF` (implemented in `app/globals.css`).
 - Reference products: Glints, Duolingo, Jobstreet, LinkedIn, Jobseeker.
 - Learn interaction patterns; do not copy branding/assets/layouts.
 

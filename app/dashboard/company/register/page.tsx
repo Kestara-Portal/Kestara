@@ -38,7 +38,7 @@ async function CompanyRegisterPageContent() {
     <AppShell user={user} title="Daftarkan Perusahaan" activePath="/dashboard/company/register">
       <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
         <header className="mb-6">
-          <p className="text-xs font-bold tracking-wider text-[#176B62]">KESTARA</p>
+          <p className="text-xs font-bold tracking-wider text-brand">KESTARA</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Daftarkan Perusahaan</h1>
           <p className="mt-1 text-sm text-slate-600">
             Profil perusahaan menjadi identitas resmi untuk mulai memasang lowongan.
@@ -80,7 +80,7 @@ function AccessNotice({
       <p className="mt-1 text-sm text-slate-600">{message}</p>
       <Link
         href={actionHref}
-        className="mt-4 inline-block rounded-xl bg-[#176B62] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#12554e]"
+        className="mt-4 inline-block rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
       >
         {actionLabel}
       </Link>

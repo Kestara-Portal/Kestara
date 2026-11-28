@@ -154,7 +154,7 @@ export default async function JobDetailPage({
             </p>
             <Link
               href="/lowongan"
-              className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-[#176B62] px-5 text-sm font-semibold text-white transition hover:bg-[#12554e] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B62]"
+              className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               Kembali ke daftar lowongan
             </Link>
@@ -177,7 +177,7 @@ export default async function JobDetailPage({
           <div className="mb-8">
             <Link
               href="/lowongan"
-              className="text-sm text-slate-600 hover:text-[#176B62] mb-4 inline-block"
+              className="text-sm text-slate-600 hover:text-brand mb-4 inline-block"
             >
               ← Kembali ke daftar lowongan
             </Link>
@@ -278,7 +278,7 @@ export default async function JobDetailPage({
                   // could only answer 401. Offer the sign-in step instead.
                   <Link
                     href="/auth/login"
-                    className="inline-flex min-h-12 items-center rounded-xl bg-[#176B62] px-8 font-semibold text-white transition hover:bg-[#12554e] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B62]"
+                    className="inline-flex min-h-12 items-center rounded-xl bg-brand px-8 font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   >
                     Masuk untuk melamar
                   </Link>
@@ -302,7 +302,7 @@ export default async function JobDetailPage({
                   </div>
                   <div>
                     <p className="text-lg font-bold text-slate-900">{job.company.name}</p>
-                    <p className="text-sm text-[#176B62] font-medium">{job.company.industry}</p>
+                    <p className="text-sm text-brand font-medium">{job.company.industry}</p>
                   </div>
                 </div>
 
@@ -330,7 +330,7 @@ export default async function JobDetailPage({
                         href={job.company.website}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-[#176B62] hover:underline"
+                        className="text-sm text-brand hover:underline"
                       >
                         Kunjungi Website
                       </a>

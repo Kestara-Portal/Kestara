@@ -80,7 +80,7 @@ Presentation Layer menangani antarmuka dan interaksi pengguna, antara lain:
 - Menyembunyikan elemen UI bukan mekanisme authorization.
 - Input dari browser tidak boleh dianggap tepercaya.
 - Validasi tampilan membantu UX, tetapi validasi dan otorisasi wajib dilakukan pada batas server/database.
-- Gunakan design direction Green Teal dengan warna primer `#176B62`.
+- Gunakan design direction Magenta dengan warna primer `#A21CAF`.
 
 ## 4. Application Layer
 
@@ -235,7 +235,7 @@ Jangan menghapus Prisma, NextAuth, atau konfigurasi lama sebelum seluruh pemakai
 | Area | Kondisi terakhir yang diaudit | Target |
 |---|---|---|
 | Frontend | Next.js, React, TypeScript | Dipertahankan dan dikembangkan |
-| Styling | Tailwind CSS | Green Teal design system |
+| Styling | Tailwind CSS | Magenta design system |
 | Database | MySQL | Supabase PostgreSQL |
 | ORM/data access | Prisma | SQL migrations + Supabase JS |
 | Authentication | NextAuth | Supabase Auth |

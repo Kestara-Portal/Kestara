@@ -39,10 +39,10 @@ function vacancyNotFoundResponse() {
 <body style="margin:0;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,'Segoe UI',sans-serif">
 <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:32rem;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px;text-align:center">
-<p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#176b62">Kestara</p>
+<p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a21caf">Kestara</p>
 <h1 style="margin:0;font-size:22px">Lowongan tidak ditemukan</h1>
 <p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:#475569">Lowongan ini sudah tidak tersedia atau tidak termasuk yang dapat Anda lihat.</p>
-<a href="/lowongan" style="display:inline-block;margin-top:20px;padding:12px 20px;border-radius:12px;background:#176b62;color:#ffffff;font-weight:600;text-decoration:none">Lihat lowongan lain</a>
+<a href="/lowongan" style="display:inline-block;margin-top:20px;padding:12px 20px;border-radius:12px;background:#a21caf;color:#ffffff;font-weight:600;text-decoration:none">Lihat lowongan lain</a>
 </div>
 </div>
 </body>

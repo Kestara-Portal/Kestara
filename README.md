@@ -60,7 +60,7 @@ Start with [`docs/README.md`](docs/README.md) and [`AGENTS.md`](AGENTS.md).
 | `docs/requirements/` | Requirements, backlog, acceptance criteria |
 | `docs/architecture/` | System, frontend, and Supabase architecture |
 | `docs/database/` | Schema, ERD, RLS, storage policies |
-| `docs/design/` | Green Teal design system and UI/UX references |
+| `docs/design/` | Magenta design system and UI/UX references |
 | `docs/development/` | Installation, coding, Git, testing, maintenance |
 | `docs/decisions/` | Project decision log |
 | `docs/ai/` | AI coding-agent instructions and workflows |
@@ -152,4 +152,4 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) and `docs/development/git-workflow.md`.
 
 ## Project identity
 
-The approved visual direction is **Green Teal**, with primary brand color `#176B62`. See `docs/design/ui-ux-references.md`. Use reference products for UX inspiration, not for copying their identity or exact layouts.
+The approved visual direction is **Magenta**, with primary brand color `#A21CAF`. See `docs/design/ui-ux-references.md`. Use reference products for UX inspiration, not for copying their identity or exact layouts.

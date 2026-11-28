@@ -16,7 +16,7 @@ interface ApplicationsListProps {
 type Toast = { tone: "success" | "error"; message: string };
 
 const BADGE_STYLES: Record<MyApplication["status"], string> = {
-  submitted: "bg-[#176B62]/10 text-[#12554e] border-[#176B62]/30",
+  submitted: "bg-brand/10 text-brand-hover border-brand/30",
   under_review: "bg-amber-50 text-amber-800 border-amber-200",
   shortlisted: "bg-sky-50 text-sky-800 border-sky-200",
   screening: "bg-amber-50 text-amber-800 border-amber-200",
@@ -150,7 +150,7 @@ export function ApplicationsList({ initialApplications }: ApplicationsListProps)
         </p>
         <Link
           href="/lowongan"
-          className="mt-5 inline-flex rounded-xl bg-[#176B62] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#12554e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B62] focus-visible:ring-offset-2"
+          className="mt-5 inline-flex rounded-xl bg-brand px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
         >
           Lihat lowongan
         </Link>
@@ -166,7 +166,7 @@ export function ApplicationsList({ initialApplications }: ApplicationsListProps)
           aria-live="polite"
           className={
             toast.tone === "success"
-              ? "flex items-start justify-between gap-3 rounded-xl border border-[#176B62]/30 bg-[#176B62]/10 px-4 py-3 text-sm text-[#12554e]"
+              ? "flex items-start justify-between gap-3 rounded-xl border border-brand/30 bg-brand/10 px-4 py-3 text-sm text-brand-hover"
               : "flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           }
         >
@@ -177,7 +177,7 @@ export function ApplicationsList({ initialApplications }: ApplicationsListProps)
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="rounded-md px-1 text-xs font-semibold underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B62]"
+            className="rounded-md px-1 text-xs font-semibold underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             Tutup
           </button>
@@ -263,7 +263,7 @@ export function ApplicationsList({ initialApplications }: ApplicationsListProps)
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
                 maxLength={WITHDRAWAL_REASON_MAX}
-                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-800 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B62] focus-visible:ring-offset-1"
+                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-800 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1"
                 placeholder="Misalnya: sudah menerima tawaran lain."
               />
               <p className="mt-1.5 text-xs text-slate-500">
@@ -276,7 +276,7 @@ export function ApplicationsList({ initialApplications }: ApplicationsListProps)
                 type="button"
                 onClick={closeConfirm}
                 disabled={isSubmitting}
-                className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B62] focus-visible:ring-offset-2 disabled:opacity-50"
+                className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50"
               >
                 Tidak, kembali
               </button>

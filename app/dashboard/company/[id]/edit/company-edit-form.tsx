@@ -159,7 +159,7 @@ export function CompanyEditForm({ company }: { company: CompanyRow }) {
           aria-live="polite"
           className={
             banner.tone === "success"
-              ? "mb-6 flex items-start justify-between gap-3 rounded-xl border border-[#176B62]/30 bg-[#176B62]/10 px-4 py-3 text-sm text-[#12554e]"
+              ? "mb-6 flex items-start justify-between gap-3 rounded-xl border border-brand/30 bg-brand/10 px-4 py-3 text-sm text-brand-hover"
               : "mb-6 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           }
         >
@@ -170,7 +170,7 @@ export function CompanyEditForm({ company }: { company: CompanyRow }) {
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="rounded-md px-1 text-xs font-semibold underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B62]"
+            className="rounded-md px-1 text-xs font-semibold underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             Tutup
           </button>
@@ -273,14 +273,14 @@ export function CompanyEditForm({ company }: { company: CompanyRow }) {
       <div className="mt-8 flex flex-col-reverse gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:justify-end">
         <Link
           href="/dashboard"
-          className="inline-flex items-center justify-center rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B62] focus-visible:ring-offset-2"
+          className="inline-flex items-center justify-center rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
         >
           Batal
         </Link>
         <button
           type="submit"
           disabled={isSaving}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#176B62] px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#12554e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B62] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSaving && (
             <svg
@@ -316,7 +316,7 @@ function inputClass(hasError: boolean): string {
     "w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:bg-slate-50";
   return hasError
     ? `${base} border-red-400 focus-visible:ring-red-400`
-    : `${base} border-slate-300 focus-visible:ring-[#176B62]`;
+    : `${base} border-slate-300 focus-visible:ring-brand`;
 }
 
 function describedBy(id: string, error?: string, hasHint = false): string | undefined {

@@ -101,7 +101,7 @@ Prinsip berikut menjadi pedoman desain dan implementasi:
 
 Warna utama yang disepakati:
 
-- Green Teal: `#176B62`
+- Magenta: `#A21CAF`
 - Arah visual: bersih, modern, responsif, dan mudah diakses.
 - Referensi produk digunakan sebagai inspirasi pola pengalaman, bukan untuk menyalin identitas visual atau layout.
 

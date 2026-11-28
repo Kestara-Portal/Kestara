@@ -70,8 +70,8 @@ function NavigationLink({
       aria-current={active ? "page" : undefined}
       className={
         active
-          ? "block rounded-xl bg-[#176B62] px-4 py-2.5 text-sm font-medium text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B62]"
-          : "block rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#176B62]/10 hover:text-[#176B62] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B62]"
+          ? "block rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          : "block rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-brand/10 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       }
     >
       {children}
@@ -96,7 +96,7 @@ function SignedOutShell({ title, children }: { title: string; children: ReactNod
             <Link
               href="/"
               aria-label="Beranda Kestara"
-              className="flex min-h-11 items-center gap-1.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B62]"
+              className="flex min-h-11 items-center gap-1.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <span className="text-2xl" aria-hidden="true">
                 🧩
@@ -116,13 +116,13 @@ function SignedOutShell({ title, children }: { title: string; children: ReactNod
           <nav aria-label="Akun" className="flex shrink-0 items-center gap-2">
             <Link
               href="/auth/login"
-              className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B62]"
+              className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               Masuk
             </Link>
             <Link
               href="/auth/register"
-              className="inline-flex min-h-11 items-center rounded-xl bg-[#176B62] px-4 text-sm font-semibold text-white transition hover:bg-[#12554e] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B62]"
+              className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               Daftar
             </Link>
@@ -153,7 +153,7 @@ export function AppShell({ user, title, activePath, children }: AppShellProps) {
           <Link
             href="/dashboard"
             aria-label="Beranda Kestara"
-            className="mb-10 flex items-center gap-1.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B62]"
+            className="mb-10 flex items-center gap-1.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <span className="text-3xl" aria-hidden="true">
               🧩
@@ -189,7 +189,7 @@ export function AppShell({ user, title, activePath, children }: AppShellProps) {
         <form action="/auth/logout" method="post">
           <button
             type="submit"
-            className="w-full cursor-pointer rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#176B62]"
+            className="w-full cursor-pointer rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand"
           >
             Keluar
           </button>
@@ -221,7 +221,7 @@ export function AppShell({ user, title, activePath, children }: AppShellProps) {
           <form action="/auth/logout" method="post">
             <button
               type="submit"
-              className="cursor-pointer rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#176B62]"
+              className="cursor-pointer rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand"
             >
               Keluar
             </button>
@@ -244,8 +244,8 @@ export function AppShell({ user, title, activePath, children }: AppShellProps) {
                 aria-current={active ? "page" : undefined}
                 className={
                   active
-                    ? "rounded-xl bg-[#176B62] px-3 py-2 text-xs font-semibold text-white"
-                    : "rounded-xl px-3 py-2 text-xs font-medium text-slate-600 hover:bg-[#176B62]/10 hover:text-[#176B62]"
+                    ? "rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-white"
+                    : "rounded-xl px-3 py-2 text-xs font-medium text-slate-600 hover:bg-brand/10 hover:text-brand"
                 }
               >
                 {item.label}

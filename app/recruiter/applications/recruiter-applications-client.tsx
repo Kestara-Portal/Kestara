@@ -167,7 +167,7 @@ export default function RecruiterApplicationsPage() {
         
         {/* Navigation Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
-          <Link href="/" className="hover:text-[#176B62] transition-colors">
+          <Link href="/" className="hover:text-brand transition-colors">
             Dashboard
           </Link>
           <span className="text-slate-300">/</span>
@@ -247,7 +247,7 @@ export default function RecruiterApplicationsPage() {
           </div>
           <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-1">
             <span className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">Diterima / Lolos</span>
-            <div className="text-2xl font-bold tracking-tight text-[#176B62] tabular-nums">{stats.accepted}</div>
+            <div className="text-2xl font-bold tracking-tight text-brand tabular-nums">{stats.accepted}</div>
           </div>
         </div>
 
@@ -299,7 +299,7 @@ export default function RecruiterApplicationsPage() {
               onClick={() => setActiveFilter("all")}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer ${
                 activeFilter === "all"
-                  ? "bg-[#176B62] text-white shadow-2xs"
+                  ? "bg-brand text-white shadow-2xs"
                   : "text-slate-500 hover:bg-slate-100"
               }`}
             >
@@ -353,7 +353,7 @@ export default function RecruiterApplicationsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari kandidat atau posisi..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#176B62]/20 focus:border-[#176B62]"
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand"
             />
           </div>
         </div>
@@ -374,7 +374,7 @@ export default function RecruiterApplicationsPage() {
                 <button
                   type="button"
                   onClick={() => setReloadKey((key) => key + 1)}
-                  className="mt-4 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B62]"
+                  className="mt-4 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   Coba lagi
                 </button>
@@ -401,7 +401,7 @@ export default function RecruiterApplicationsPage() {
                     setSearchQuery("");
                     setActiveFilter("all");
                   }}
-                  className="mt-4 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B62]"
+                  className="mt-4 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   Reset filter
                 </button>
@@ -497,7 +497,7 @@ export default function RecruiterApplicationsPage() {
                                     app.status === "withdrawn"
                                   }
                                   aria-label={`Ubah status lamaran ${displayName}`}
-                                  className="text-xs font-semibold bg-white border border-slate-200 hover:border-slate-300 text-slate-700 py-1.5 px-3 rounded-xl shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#176B62]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="text-xs font-semibold bg-white border border-slate-200 hover:border-slate-300 text-slate-700 py-1.5 px-3 rounded-xl shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-brand/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   {[
                                     ...new Set<ApplicationStatus>([
@@ -582,7 +582,7 @@ export default function RecruiterApplicationsPage() {
                         colApps.map((candidate) => (
                           <div
                             key={candidate.id}
-                            className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2 hover:border-[#176B62]/40 transition-colors"
+                            className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2 hover:border-brand/40 transition-colors"
                           >
                             <div>
                               <p className="font-semibold text-xs text-slate-900">
@@ -603,7 +603,7 @@ export default function RecruiterApplicationsPage() {
                                     };
                                     handleStatusChange(candidate.id, nextMap[columnStatus]);
                                   }}
-                                  className="text-[#176B62] font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                  className="text-brand font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
                                 >
                                   <span>Loloskan →</span>
                                 </button>

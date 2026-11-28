@@ -43,7 +43,7 @@ async function VacancyEditPageContent({ params }: VacancyEditPageProps) {
     <AppShell user={user} title="Ubah Lowongan" activePath="/lowongan">
       <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
         <header className="mb-6">
-          <p className="text-xs font-bold tracking-wider text-[#176B62]">KESTARA</p>
+          <p className="text-xs font-bold tracking-wider text-brand">KESTARA</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Ubah Lowongan</h1>
           <p className="mt-1 text-sm text-slate-600">
             Perbarui detail, kualifikasi, dan status lowongan perusahaan Anda.
@@ -128,7 +128,7 @@ function Notice({
       {actionHref && actionLabel ? (
         <Link
           href={actionHref}
-          className="mt-4 inline-block rounded-xl bg-[#176B62] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#12554e]"
+          className="mt-4 inline-block rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
         >
           {actionLabel}
         </Link>

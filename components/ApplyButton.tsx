@@ -47,7 +47,7 @@ export default function ApplyButton({ jobId, jobTitle }: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-xl bg-[#176B62] px-8 py-3.5 font-medium text-white shadow-md transition hover:bg-[#12554e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B62] focus-visible:ring-offset-2"
+        className="rounded-xl bg-brand px-8 py-3.5 font-medium text-white shadow-md transition hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
       >
         Lamar Sekarang
       </button>
@@ -71,7 +71,7 @@ export default function ApplyButton({ jobId, jobTitle }: Props) {
             {result && (
               <p
                 role="status"
-                className={`mt-4 text-sm ${result.ok ? 'text-[#176B62]' : 'text-red-700'}`}
+                className={`mt-4 text-sm ${result.ok ? 'text-brand' : 'text-red-700'}`}
               >
                 {result.text}
               </p>
@@ -90,7 +90,7 @@ export default function ApplyButton({ jobId, jobTitle }: Props) {
                   type="button"
                   onClick={handleConfirm}
                   disabled={submitting}
-                  className="rounded-lg bg-[#176B62] px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+                  className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
                 >
                   {submitting ? 'Mengirim...' : 'Ya, kirim'}
                 </button>

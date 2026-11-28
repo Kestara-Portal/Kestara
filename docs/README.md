@@ -51,7 +51,7 @@ Dokumentasi ini menjadi knowledge base produk dan teknis untuk tim Kestara serta
 | Dokumen | Status |
 |---|---|
 | [`design/design-system.md`](design/design-system.md) | Draft |
-| [`design/color-palette.md`](design/color-palette.md) | Draft; Green Teal direction confirmed |
+| [`design/color-palette.md`](design/color-palette.md) | Magenta direction; tokens implemented in `app/globals.css` |
 | [`design/ui-ux-references.md`](design/ui-ux-references.md) | Draft |
 
 ## Development and Operations
@@ -89,7 +89,7 @@ Dokumentasi ini menjadi knowledge base produk dan teknis untuk tim Kestara serta
 5. Migration strategy: full migration from legacy MySQL/Prisma/NextAuth.
 6. Roles: Jobseeker, Mentor, Recruiter, Admin. Public registration excludes Admin.
 7. Skills Matrix and Portfolio apply to Jobseeker, Mentor, and Recruiter.
-8. Visual direction: Green Teal; primary color used in drafts is `#176B62`.
+8. Visual direction: Magenta; primary color `#A21CAF`, implemented in `app/globals.css`.
 9. Jira decomposition: one module = one Epic; each CRUD operation = separate PBI/User Story.
 10. Eight modules therefore map to 32 CRUD PBI references. Actual issue keys must come from the existing Jira board.
 11. Jira is the work-status source of truth; GitHub is the code source of truth; docs contain reviewed requirements and technical context.

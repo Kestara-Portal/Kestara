@@ -13,8 +13,8 @@
 | DEC-007 | Public registration | Jobseeker, Mentor, Recruiter; Admin controlled provisioning | Recorded design decision |
 | DEC-008 | Skills Matrix applicability | Jobseeker, Mentor, Recruiter (`all` among public roles) | Explicitly confirmed by owner |
 | DEC-009 | Portfolio applicability | Jobseeker, Mentor, Recruiter (`all` among public roles) | Explicitly confirmed by owner |
-| DEC-010 | Primary visual direction | Green Teal | Explicitly requested |
-| DEC-011 | Primary color draft | `#176B62` | Used in documentation; confirm with approved UI design |
+| DEC-010 | Primary visual direction | Magenta (replaced the earlier Green Teal direction on Project Owner request) | Explicitly requested |
+| DEC-011 | Primary color | `#A21CAF` | Implemented as `--color-brand` in `app/globals.css` |
 | DEC-012 | Jira decomposition | One module = one Epic; Create/Read/Update/Delete each separate PBI/User Story | Based on lecturer clarification supplied by owner |
 | DEC-013 | Jira board | Existing board; 8+ members; roles assigned | Exact member names/assignments remain in Jira |
 | DEC-014 | GitHub push freeze | Temporary push freeze during repository cleanup | Lifted by Project Owner on 2026-11-07; normal branch-based workflow is permitted |

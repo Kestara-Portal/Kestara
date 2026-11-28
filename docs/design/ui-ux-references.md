@@ -22,7 +22,7 @@
 - Observe how community interactions preserve context.
 - Observe responsive behavior and empty/error states.
 
-Do not copy logos, proprietary illustrations, text, exact page layouts, or protected assets. Kestara must have its own Green Teal identity.
+Do not copy logos, proprietary illustrations, text, exact page layouts, or protected assets. Kestara must have its own Magenta identity.
 
 ## 3. Evaluation Checklist
 

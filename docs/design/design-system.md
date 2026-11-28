@@ -1,8 +1,8 @@
 # Kestara — Design System
 
 > **Status:** Draft  
-> **Brand direction:** Green Teal  
-> **Primary color:** `#176B62`
+> **Brand direction:** Magenta  
+> **Primary color:** `#A21CAF`
 
 ## 1. Design Principles
 
@@ -17,7 +17,7 @@
 
 ### Color
 
-Use `color-palette.md`. Green Teal is the confirmed direction; supporting color tokens are proposals until reviewed.
+Use `color-palette.md`. Magenta is the confirmed direction; the tokens are implemented in `app/globals.css` and documented in `color-palette.md`.
 
 ### Typography
 
