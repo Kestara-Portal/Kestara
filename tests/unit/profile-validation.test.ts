@@ -33,6 +33,53 @@ describe("profileUpdateSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it("accepts the career fields and normalizes an empty year count to null", () => {
+    const result = profileUpdateSchema.safeParse({
+      fullName: "Budi Santoso",
+      educationLevel: "S1 Teknik Informatika",
+      yearsOfExperience: "",
+      experienceSummary: "Empat tahun di bidang pembayaran.",
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.educationLevel).toBe("S1 Teknik Informatika");
+      expect(result.data.yearsOfExperience).toBeNull();
+      expect(result.data.experienceSummary).toBe("Empat tahun di bidang pembayaran.");
+    }
+  });
+
+  it("parses a year count typed into the number input", () => {
+    const result = profileUpdateSchema.safeParse({
+      fullName: "Budi Santoso",
+      yearsOfExperience: "3",
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.yearsOfExperience).toBe(3);
+    }
+  });
+
+  it("keeps zero years of experience as zero, not null", () => {
+    const result = profileUpdateSchema.safeParse({
+      fullName: "Budi Santoso",
+      yearsOfExperience: 0,
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.yearsOfExperience).toBe(0);
+    }
+  });
+
+  it("rejects a negative, fractional or out-of-range year count", () => {
+    for (const yearsOfExperience of ["-1", "2.5", "81", "banyak"]) {
+      const result = profileUpdateSchema.safeParse({ fullName: "Budi Santoso", yearsOfExperience });
+      expect(result.success, `yearsOfExperience=${yearsOfExperience}`).toBe(false);
+    }
+  });
 });
 
 describe("skillInputSchema", () => {

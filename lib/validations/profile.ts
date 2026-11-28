@@ -24,6 +24,29 @@ const optionalDate = (message: string) =>
     .transform((value) => (value && value.length > 0 ? value : null))
     .refine((value) => value === null || isRealDate(value), message);
 
+/**
+ * Years of experience arrives from an `<input type="number">` as a string, so the
+ * value is normalised before validation: empty becomes null, anything else must
+ * be a whole number of years. The 80 ceiling is a data sanity bound that matches
+ * the database CHECK constraint, not an eligibility rule.
+ */
+const yearsOfExperienceSchema = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      return trimmed === "" ? null : Number(trimmed);
+    }
+    return value;
+  },
+  z
+    .number({ message: "Pengalaman kerja harus berupa angka tahun." })
+    .int("Pengalaman kerja harus bilangan bulat.")
+    .min(0, "Pengalaman kerja tidak boleh negatif.")
+    .max(80, "Pengalaman kerja maksimal 80 tahun.")
+    .nullable(),
+);
+
 /** Update of the user's own profile (public.users safe columns only). */
 export const profileUpdateSchema = z.object({
   fullName: z
@@ -33,6 +56,9 @@ export const profileUpdateSchema = z.object({
     .max(120, "Nama lengkap maksimal 120 karakter."),
   phoneNumber: optionalTrimmmed(30, "Nomor telepon maksimal 30 karakter."),
   bio: optionalTrimmmed(1000, "Bio maksimal 1000 karakter."),
+  educationLevel: optionalTrimmmed(120, "Jenjang pendidikan maksimal 120 karakter."),
+  yearsOfExperience: yearsOfExperienceSchema,
+  experienceSummary: optionalTrimmmed(2000, "Ringkasan pengalaman maksimal 2000 karakter."),
 });
 
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;

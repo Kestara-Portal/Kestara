@@ -27,6 +27,9 @@ export type OwnProfile = {
   role: UserRow["role"];
   phoneNumber: string | null;
   bio: string | null;
+  educationLevel: string | null;
+  yearsOfExperience: number | null;
+  experienceSummary: string | null;
   createdAt: string;
   skills: ProfileSkill[];
   portfolio: ProfilePortfolioItem[];
@@ -35,7 +38,11 @@ export type OwnProfile = {
 export type ProfileUserRow = Pick<
   UserRow,
   "id" | "full_name" | "role" | "phone_number" | "bio" | "created_at"
->;
+> & {
+  education_level: string | null;
+  years_of_experience: number | null;
+  experience_summary: string | null;
+};
 export type ProfileSkillRow = Pick<
   UserSkillRow,
   "id" | "skill_name" | "category" | "proficiency_level" | "description"
@@ -58,6 +65,9 @@ export function toOwnProfile(
     role: user.role,
     phoneNumber: user.phone_number,
     bio: user.bio,
+    educationLevel: user.education_level,
+    yearsOfExperience: user.years_of_experience,
+    experienceSummary: user.experience_summary,
     createdAt: user.created_at,
     skills: skills.map((s) => ({
       id: s.id,

@@ -60,9 +60,14 @@ export async function PATCH(request: Request) {
       full_name: parsed.data.fullName,
       phone_number: parsed.data.phoneNumber,
       bio: parsed.data.bio,
+      education_level: parsed.data.educationLevel,
+      years_of_experience: parsed.data.yearsOfExperience,
+      experience_summary: parsed.data.experienceSummary,
     })
     .eq("id", user.id)
-    .select("id, full_name, phone_number, bio, role")
+    .select(
+      "id, full_name, phone_number, bio, education_level, years_of_experience, experience_summary, role",
+    )
     .maybeSingle();
 
   if (error) {

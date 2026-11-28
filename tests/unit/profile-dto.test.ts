@@ -8,6 +8,9 @@ const userRow = {
   role: "jobseeker" as const,
   phone_number: "081234567890",
   bio: "Bio uji",
+  education_level: "S1 Teknik Informatika",
+  years_of_experience: 3,
+  experience_summary: "Backend engineer",
   created_at: "2026-11-07T16:02:08.447Z",
 };
 
@@ -40,6 +43,9 @@ describe("toOwnProfile", () => {
     expect(profile.fullName).toBe("Pengguna Uji");
     expect(profile.email).toBe("uji@example.com");
     expect(profile.role).toBe("jobseeker");
+    expect(profile.educationLevel).toBe("S1 Teknik Informatika");
+    expect(profile.yearsOfExperience).toBe(3);
+    expect(profile.experienceSummary).toBe("Backend engineer");
     expect(profile.skills[0]).toEqual({
       id: "s1",
       name: "SQL",

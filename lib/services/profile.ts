@@ -22,7 +22,9 @@ export async function getOwnProfile(current: CurrentUser): Promise<OwnProfile | 
   const [userRes, skillsRes, portfolioRes] = await Promise.all([
     supabase
       .from("users")
-      .select("id, full_name, role, phone_number, bio, created_at")
+      .select(
+        "id, full_name, role, phone_number, bio, education_level, years_of_experience, experience_summary, created_at",
+      )
       .eq("id", current.id)
       .maybeSingle(),
     supabase
