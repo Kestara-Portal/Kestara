@@ -5,7 +5,7 @@ import {
   getPublishedVacancies,
   VACANCY_DEFAULT_PAGE_SIZE,
   VACANCY_MAX_PAGE_SIZE,
-} from "@/lib/vacancies/public-list";
+} from "@/features/vacancies/server";
 
 // GET /api/lowongan?page=1&limit=6 -> daftar lowongan aktif (KP-41)
 // Reads published vacancies from the database; there is no sample dataset.

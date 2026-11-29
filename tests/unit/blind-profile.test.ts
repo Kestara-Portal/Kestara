@@ -6,7 +6,7 @@ import {
   PROHIBITED_PII_KEYS,
   sanitizeBlindProfile,
   type RawCandidateProfile,
-} from "@/lib/services/blind-profile";
+} from "@/features/blind-screening/server";
 
 describe("Blind Profile Service & Privacy Guarantees", () => {
   const dummyCandidate: RawCandidateProfile = {

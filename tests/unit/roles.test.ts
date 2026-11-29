@@ -7,7 +7,7 @@ import {
   isPublicRole,
   normalizeLegacyRole,
   roleLabel,
-} from "@/lib/auth/roles";
+} from "@/features/auth/server";
 
 describe("roles", () => {
   it("exposes the four canonical roles", () => {

@@ -8,183 +8,93 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Kestara — Instructions for AI Coding Agents
+# Kestara
 
-## 1. Read before acting
+Inclusive career and recruitment platform. Next.js 16 App Router, Supabase (Postgres, Auth, Storage, RLS). Roles: `jobseeker`, `mentor`, `recruiter`, `admin`. Public registration covers the first three only; admin accounts are provisioned with `npm run provision:admin`.
 
-Before starting any task:
-1. Read this `AGENTS.md` completely.
-2. Read `docs/README.md` to find the relevant project documentation.
-3. Read the specific requirement, architecture, database, design, and development documents related to the assigned Jira issue. If a referenced document does not exist yet, do not invent its contents; ask the Project Owner or report the gap.
-4. Inspect the current source code and Git status before proposing or making changes.
-5. Follow the Next.js version-specific instruction in the generated block above. Do not rely on remembered APIs when local Next.js documentation is available.
+## Architecture
 
-## 2. Project identity and purpose
+| Path | Holds | Rule |
+| --- | --- | --- |
+| `app/` | Routes, layouts, API handlers | Thin. Resolve params, then render a view from `features/<domain>`. No business rules, no domain queries. |
+| `features/<domain>/` | `index.ts` (client-safe entry), `server.ts` (server entry), services, validations, dto, constants, `components/` | The only home for domain logic and feature UI. Everything else in the directory is private. |
+| `components/` | `ui/`, `brand/`, `marketing/` | Domain free. Never imports `@/features` or `@/app`. |
+| `lib/` | `supabase/`, `http/`, `client/`, `utils/`, shared `validations/` | Infrastructure. Never imports `@/features` or `@/app`. |
+| `types/` | Shared row and domain types | |
+| `supabase/migrations/` | Schema, RLS, grants, storage policies | Source of truth for the database. |
+| `tests/unit/` | Vitest, node environment | `architecture-boundaries.test.ts` enforces the rules below. |
 
-Kestara is an inclusive career-development and recruitment platform. Its intended capabilities include career and skill development, job discovery, professional profiles, mentorship, community participation, and competency-based recruitment with blind-profile screening and affirmative-action support.
+Dependency direction is `app -> features -> components/lib`. Three strict rules:
 
-The four application roles are:
-- `jobseeker`
-- `mentor`
-- `recruiter`
-- `admin`
+1. **Downward only.** `features/`, `components/` and `lib/` must not import `@/app`. `lib/` and `components/` must not import `@/features` at all: domain-aware code belongs in the owning feature.
+2. **Public entries only.** Import a feature as `@/features/<domain>` (client safe) or `@/features/<domain>/server` (adds services, deps and server views). Deep paths like `@/features/profile/validations` are private, and a feature reaches its own modules by relative path, never through its own entry.
+3. **Thin routes and handlers.** `app/**` owns routing, params and the HTTP envelope, and delegates every rule and query to a feature. Server code imports the `/server` entry; client components import the plain entry, which never re-exports `next/headers` code.
 
-Public registration is intended for Jobseeker, Mentor, and Recruiter. Admin accounts must be provisioned through a controlled administrative process, never through a public role selector.
+Enforced by `eslint.config.mjs` (no-restricted-imports) and `tests/unit/architecture-boundaries.test.ts` (resolved-import graph plus a feature cycle check). Both fail on violation.
 
-Use these canonical role identifiers in code and database design. Indonesian labels may be used in the user interface.
+## Feature map
 
-## 3. Project decisions already agreed
+| Feature | Owns |
+| --- | --- |
+| `features/auth` | Session and role guards, roles, server actions, auth validation, login and register views, app shell and site header |
+| `features/vacancies` | Vacancy service and deps, job close and delete, public vacancy list, vacancy and job validation, create/detail/edit UI, landing vacancy preview, recruiter company lookup |
+| `features/applications` | Apply, withdraw and status service, status constants, DTOs, candidate code, apply button, jobseeker and recruiter application views |
+| `features/blind-screening` | Blind profile sanitising and scoring, skill match, recruiter screening UI |
+| `features/companies` | Company service and deps (membership, authorization), validation, admin company UI, register and edit forms |
+| `features/profile` | Profile, skills and portfolio service, DTOs, validation, storage paths, profile UI |
+| `features/dashboard` | Role overview aggregation, summary helpers, dashboard views, stat and status components |
+| `features/admin` | Admin user actions, account status validation, provisioning, user management UI |
 
-Treat the following as approved project direction unless the Project Owner explicitly changes it:
+## Routes
 
-- The system architecture follows the Three-Tier Architecture described in the project report: Presentation Layer, Application Layer, and Data Layer.
-- The selected target backend platform is Supabase, using PostgreSQL, Supabase Auth, Supabase Storage, and Row Level Security (RLS).
-- The project is planned for a full migration from the existing MySQL, Prisma, and NextAuth implementation to Supabase.
-- The Supabase project has not yet been created. Do not assume that credentials, remote database, buckets, policies, or migrations already exist.
-- Magenta is the approved visual direction. Primary brand color: `#A21CAF`.
-- Skills Matrix and Portfolio management apply to all three public roles: Jobseeker, Mentor, and Recruiter. Admin is not required to maintain a professional skills matrix or portfolio.
-- The lecturer's Jira decomposition rule is: one module is represented as one Epic; each CRUD operation (Create, Read, Update, Delete) is a separate PBI/User Story under that module. Do not combine all four CRUD operations into one PBI.
-- Jira is used to manage work status and assignments; GitHub is the source of code; approved project documentation records requirements and technical decisions.
+| Route | Owner |
+| --- | --- |
+| `/` | `app/page.tsx` plus `components/marketing/*` |
+| `/lowongan`, `/jobs/[id]`, `/jobs/new` | `features/vacancies` |
+| `/dashboard` | `features/dashboard` |
+| `/profile` | `features/profile` |
+| `/dashboard/jobseeker/applications`, `/recruiter/applications` | `features/applications` |
+| `/recruiter/applicants/[jobId]` | `features/blind-screening` |
+| `/dashboard/recruiter/vacancies/[id]/edit` | `features/vacancies` |
+| `/dashboard/company/register`, `/dashboard/company/[id]/edit` | `features/companies` |
+| `/admin/users`, `/admin/hapus-akun` | `features/admin` |
+| `/admin/companies` | `features/companies` |
+| `/auth/login`, `/auth/register`, `/auth/callback`, `/auth/logout` | `features/auth` |
+| `/api/applications/*`, `/api/recruiter/jobs/*` | `features/applications`, `features/blind-screening` |
+| `/api/jobs/*`, `/api/lowongan`, `/api/vacancies/*` | `features/vacancies` |
+| `/api/companies/*` | `features/companies` |
+| `/api/profile/*` | `features/profile` |
 
-Important clarification: the project report establishes the Three-Tier Architecture and allows a relational database direction. Supabase is the team's selected implementation decision; do not claim that the report explicitly names Supabase unless the report itself says so.
+## Guardrails
 
-## 4. Current repository state versus target state
+**Database and RLS**
+- Never run a remote migration (`supabase db push`, `db reset`, destructive SQL) without explicit owner approval in the current message.
+- Schema changes are a new versioned file in `supabase/migrations/`. Never edit an applied migration.
+- Read through the caller's session client so RLS and company scoping apply. The service-role client is server only, narrowly scoped, never used for normal reads.
+- Respect column-level grants and company-scoped RLS: a member sees only their company's rows.
+- Private files (CVs, affirmation documents) never go in a public bucket.
+- Blind screening anonymises at the server or database boundary. Never hide identity fields with CSS or client filtering.
 
-The repository snapshot inspected during documentation setup contains the legacy implementation:
-- Next.js `16.4.5`
-- React `19.3.0`
-- TypeScript `5.x`
-- Tailwind CSS `4.x`
-- NextAuth `4.24.15`
-- Prisma `5.22.0`
-- MySQL datasource in `prisma/schema.prisma`
-- A minimal Prisma `User` model
+**UI and anti-slop**
+- No fabricated content: no invented metrics, testimonials, companies, people, or placeholder rows dressed as real data. An empty state beats a fake one.
+- No em dashes in UI copy or documentation. Use commas, periods, colons, or parentheses.
+- Magenta `#A21CAF` is the brand primary. Palette, type and component rules live in `docs/design/`.
+- Every data view ships empty, loading and error states. Keyboard reachable, visible focus, labelled inputs, 44px tap targets.
 
-The target is Supabase, but the migration is not complete. Until an approved implementation task has migrated and tested a component:
-- Do not describe Supabase Auth as already integrated.
-- Do not assume PostgreSQL is already connected.
-- Do not remove Prisma, NextAuth, bcryptjs, MySQL configuration, or legacy code merely because migration is planned.
-- First map every usage, implement the replacement, test it, and obtain approval before removing legacy dependencies or files.
-- Keep current-state facts separate from target-state plans in documentation and reports.
+**Roles and secrets**
+- Never let a user set or promote their own role through registration, profile fields, or metadata.
+- No `.env*` contents, tokens, or service-role keys in code, logs, docs, or `NEXT_PUBLIC_*`.
 
-## 5. Architecture and implementation boundaries
+**Git**
+- Never `git commit`, `git push`, force-push, or rewrite history unless the user asks for it in that message.
+- Work on a branch named after the Jira key. One module is one Epic; each CRUD operation is its own PBI.
 
-Respect the Three-Tier separation:
+**Before reporting done**
+- Run `npx tsc --noEmit`, `npm run lint`, `npm run test`, `npm run build` and report the actual result.
 
-### Presentation Layer
+## Deeper docs
 
-Next.js App Router pages, layouts, React components, forms, and user-facing interactions. Keep presentation components focused on UI and interaction. Do not place privileged secrets or unrestricted database operations in browser code.
-
-### Application Layer
-
-Server-side use cases, validation, authorization, business rules, route handlers, and server actions where appropriate. Enforce permissions here as well as at the database boundary. Keep business logic out of purely presentational components.
-
-### Data Layer
-
-Supabase PostgreSQL, Auth, Storage, SQL migrations, RLS policies, and database-level constraints. SQL migrations in the repository must be the reviewed source of truth for schema changes once Supabase implementation begins.
-
-Do not introduce a second database or a second authentication system without explicit approval.
-
-## 6. Security rules — mandatory
-
-- Never commit `.env`, `.env.local`, database passwords, access tokens, private keys, Supabase secret keys, or service-role keys.
-- Never expose a Supabase secret/service-role key through `NEXT_PUBLIC_*`, client components, browser bundles, screenshots, logs, or documentation.
-- Use only the public/publishable Supabase key in browser contexts where appropriate; keep privileged keys server-side and only use them for narrowly scoped administrative operations.
-- Do not store passwords in application profile tables. Supabase Auth is the target credential manager.
-- Never allow a user to set or promote their own role through public registration, editable profile fields, or user-controlled metadata.
-- Enforce ownership and role access on the server and with database RLS. Hiding a button or field in the UI is not authorization.
-- Private files (including affirmation documents, CVs, and other sensitive uploads) must not be placed in publicly readable buckets.
-- Blind recruitment must anonymize data at the server/database response boundary. Do not rely on CSS or client-side filtering to hide identity fields.
-- Do not log passwords, tokens, private documents, or unnecessary personal data.
-- For account deactivation, prefer a reversible status change unless an approved requirement explicitly calls for permanent deletion and its retention implications are defined.
-
-## 7. Coding and change-management rules
-
-For every assigned task:
-1. Confirm the Jira issue key, expected behavior, acceptance criteria, and files/modules in scope.
-2. Check `git status` and the current branch before editing. Never overwrite unrelated local changes.
-3. Provide a short implementation plan before broad or cross-cutting changes.
-4. Make the smallest coherent change that satisfies the accepted scope.
-5. Reuse established project conventions and components where practical.
-6. Validate input on the server; use appropriate schema validation where the project has adopted it.
-7. Handle loading, empty, success, and error states for user-facing flows.
-8. Add or update tests for behavior and authorization where test infrastructure exists. If tests cannot be run, state that clearly.
-9. Run relevant lint, type-check, test, and build commands that are actually available in `package.json`. Do not claim a command passed if it was not run.
-10. Report changed files, behavior, commands run, results, known limitations, and any follow-up work.
-
-Do not:
-- Refactor unrelated modules while implementing a Jira issue.
-- Invent business rules, scoring weights, matching formulas, or privacy exceptions.
-- Change database schema without a reviewed migration and approval.
-- Apply destructive database operations or remote migrations without explicit approval.
-- Upgrade major dependencies without a specific reason and approval.
-- Create fake/dummy functionality and present it as complete.
-- Do not merge, force-push, rewrite Git history, or change repository settings without the required authorization.
-- Normal commits and pushes to dedicated branches are permitted after local verification and in accordance with the approved Git workflow.
-
-## 8. Jira and PBI conventions
-
-Follow the team's lecturer-approved decomposition:
-- Epic: one functional module.
-- PBI/User Story: one CRUD operation for that module.
-- Task: an implementation activity supporting a PBI.
-- Sub-task: a smaller unit of a Task, when needed.
-- Bug: a defect in existing behavior.
-
-Every implementation task must reference its Jira issue key in the branch name, commit message, and Pull Request title/description where applicable. Do not create or renumber Jira issues unless authorized by the responsible team member/PM.
-
-A PBI is not Done merely because code has been written. Verify its acceptance criteria, relevant tests, review requirements, and integration state.
-
-
-## 9. Git collaboration rules
-
-The temporary repository maintenance pause has been explicitly lifted by the Project Owner.
-
-Normal development and documentation work may now proceed through the team's approved Git workflow.
-
-Rules:
-- Use dedicated feature, fix, or documentation branches.
-- Do not develop directly on `main`.
-- Every implementation branch must reference its Jira issue key where applicable.
-- Push completed local commits to the appropriate remote branch.
-- Use Pull Requests for integration into `main`.
-- Review changes before merging.
-- Coordinate shared or cross-module changes with the responsible team members.
-- Do not force-push, rewrite shared history, or delete shared branches without explicit authorization.
-- Do not assume `develop` exists until it has been created and agreed by the team/PM.
-- Keep `main` stable and protected according to the team's approved repository settings.
-
-The Project Owner retains authority to authorize repository-level maintenance and exceptional Git operations.
-
-
-## 10. UI and accessibility rules
-
-- Use Magenta as the primary visual direction, with `#A21CAF` as the primary brand color.
-- Keep the interface clean, responsive, and consistent across the four roles.
-- Use semantic HTML, keyboard-accessible controls, visible focus states, labels for form fields, and sufficient color contrast.
-- Do not copy the visual identity or page layouts of reference websites. Use them only as product/UX inspiration:
-  - Glints: job discovery and job recommendations.
-  - Duolingo: guided learning and progress motivation.
-  - Jobstreet: job search and company information.
-  - LinkedIn: professional community and networking.
-  - Jobseeker: CV and career-preparation tools.
-
-## 11. Handling ambiguity and reporting
-
-If requirements conflict, are incomplete, or affect security, privacy, database design, user roles, or cross-module behavior:
-- Stop before making an irreversible assumption.
-- Quote the conflicting requirement or identify the missing decision.
-- Explain the impact and offer a recommendation clearly labeled as a recommendation.
-- Wait for approval from the Project Owner or authorized PM/lecturer where required.
-
-At the end of each task, provide:
-- Jira issue key and scope completed.
-- Files created/modified/deleted.
-- Important implementation decisions.
-- Tests/checks run and their actual outcomes.
-- Security and migration notes.
-- Remaining risks, blockers, and decisions needed.
-- Confirmation that no push/merge occurred unless explicitly authorized.
+`docs/README.md` is the index. `docs/design/` for palette and UI rules, `docs/architecture/` for the tiers, `docs/database/rls-policies.md` for policies, `docs/development/` for workflow and testing, `supabase/migrations/` for the real schema. Do not duplicate their content here.
 
 <!-- BEGIN:nextjs-agent-feedback -->
 

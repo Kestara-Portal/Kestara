@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { jobCreateSchema } from "@/lib/validations/job";
+import { jobCreateSchema } from "@/features/vacancies/server";
 
 const base = {
   companyId: "7b15225c-2a7f-4de7-a634-47c9a4f07a72",

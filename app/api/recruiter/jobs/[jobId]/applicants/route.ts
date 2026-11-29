@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
-import { AuthError, requireRole } from "@/lib/auth/session";
+import { AuthError, requireRole } from "@/features/auth/server";
 import { jsonError, jsonOk } from "@/lib/http/responses";
-import { getBlindApplicantsForJob } from "@/lib/services/blind-profile";
+import { getBlindApplicantsForJob } from "@/features/blind-screening/server";
 import { AppError } from "@/lib/utils/errors";
 
 interface RouteParams {

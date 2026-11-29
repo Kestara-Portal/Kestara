@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { CurrentUser } from "@/lib/auth/session";
+import type { CurrentUser } from "@/features/auth/server";
 import {
   type UpdateVacancyInput,
   type VacancyDeps,
   canManageVacancy,
   getVacancyForEdit,
   updateVacancy,
-} from "@/lib/services/vacancies";
+} from "@/features/vacancies/server";
 import { AppError } from "@/lib/utils/errors";
 import type { JobVacancyRow } from "@/types/database";
 

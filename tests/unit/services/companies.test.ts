@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { CurrentUser } from "@/lib/auth/session";
-import { type CompanyDeps, type CompanyInsert, registerCompany } from "@/lib/services/companies";
+import type { CurrentUser } from "@/features/auth/server";
+import { type CompanyDeps, type CompanyInsert, registerCompany } from "@/features/companies/server";
 import { AppError } from "@/lib/utils/errors";
 import type { CompanyRow } from "@/types/database";
 
@@ -123,7 +123,7 @@ describe("registerCompany", () => {
   it("maps a database unique violation to a duplicate error", async () => {
     // Exercises the real adapter mapping (unique index → 409), not just the
     // use case's own duplicate pre-check.
-    const { createCompanyDeps } = await import("@/lib/services/companies-deps");
+    const { createCompanyDeps } = await import("@/features/companies/server");
 
     const client = {
       rpc: async () => ({ data: false, error: null }),
@@ -153,7 +153,7 @@ describe("registerCompany", () => {
   });
 
   it("maps a row-level-security denial to a forbidden error", async () => {
-    const { createCompanyDeps } = await import("@/lib/services/companies-deps");
+    const { createCompanyDeps } = await import("@/features/companies/server");
 
     const client = {
       rpc: async () => ({ data: false, error: null }),

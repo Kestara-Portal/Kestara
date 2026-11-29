@@ -6,6 +6,7 @@ const JOB_ID = "3f1c9b7e-0000-4000-8000-000000000001";
 
 describe("public vs protected paths", () => {
   it("leaves the vacancy list and a vacancy detail open to visitors", () => {
+    expect(isProtectedPath("/")).toBe(false);
     expect(isProtectedPath("/lowongan")).toBe(false);
     expect(isProtectedPath(`/jobs/${JOB_ID}`)).toBe(false);
   });

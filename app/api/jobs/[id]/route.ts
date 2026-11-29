@@ -1,6 +1,6 @@
-import { AuthError, requireRole } from "@/lib/auth/session";
+import { AuthError, requireRole } from "@/features/auth/server";
 import { jsonError, jsonOk } from "@/lib/http/responses";
-import { closeJobVacancy, deleteJobVacancy } from "@/lib/services/jobs";
+import { closeJobVacancy, deleteJobVacancy } from "@/features/vacancies/server";
 import { AppError } from "@/lib/utils/errors";
 
 interface RouteParams {

@@ -1,6 +1,6 @@
-import { AuthError, requireRole } from "@/lib/auth/session";
+import { AuthError, requireRole } from "@/features/auth/server";
 import { jsonError, jsonOk } from "@/lib/http/responses";
-import { getApplicationsForRecruiter } from "@/lib/services/applications";
+import { getApplicationsForRecruiter } from "@/features/applications/server";
 import { createClient } from "@/lib/supabase/server";
 import { AppError } from "@/lib/utils/errors";
 

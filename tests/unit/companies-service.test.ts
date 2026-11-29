@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   determineJobCascadingAction,
   validateCompanyDeletion,
-} from "@/lib/services/companies";
+} from "@/features/companies/server";
 import { AppError } from "@/lib/utils/errors";
 import type { CompanyRow, JobRow } from "@/types/database";
 

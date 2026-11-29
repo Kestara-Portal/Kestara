@@ -21,9 +21,9 @@ vi.mock("@/lib/supabase/config", () => ({
   SUPABASE_PUBLISHABLE_KEY: "test-key",
 }));
 
-const { getBlindApplicantsForJob } = await import("@/lib/services/blind-profile");
+const { getBlindApplicantsForJob } = await import("@/features/blind-screening/server");
 const { getApplicationsForRecruiter, updateApplicationStatus, validateStatusTransition } =
-  await import("@/lib/services/applications");
+  await import("@/features/applications/server");
 
 const JOB_ID = "3f1c9b7e-0000-4000-8000-000000000001";
 const OTHER_JOB_ID = "3f1c9b7e-0000-4000-8000-000000000002";

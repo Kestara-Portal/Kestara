@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toOwnProfile } from "../../lib/services/profile-dto";
+import { toOwnProfile } from "@/features/profile/server";
 
 const userRow = {
   id: "11111111-1111-1111-1111-111111111111",

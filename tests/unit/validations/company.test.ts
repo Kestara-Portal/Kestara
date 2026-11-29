@@ -4,7 +4,7 @@ import {
   companyWebsiteDomain,
   normalizeCompanyName,
   validateCompanyRegistration,
-} from "@/lib/validations/company";
+} from "@/features/companies/server";
 
 describe("company registration validation", () => {
   it("accepts a complete valid registration", () => {

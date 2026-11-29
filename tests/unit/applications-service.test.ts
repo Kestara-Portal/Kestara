@@ -4,7 +4,7 @@ import {
   buildStatusUpdateNotification,
   STATUS_LABELS,
   validateStatusTransition,
-} from "@/lib/services/applications";
+} from "@/features/applications/server";
 import { AppError } from "@/lib/utils/errors";
 
 describe("KP-60 / KP-61 / KP-62: Application Status Updates & Notification Triggers", () => {

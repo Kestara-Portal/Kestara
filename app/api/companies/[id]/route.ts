@@ -1,8 +1,8 @@
-import { AuthError, requireRole } from "@/lib/auth/session";
+import { AuthError, requireRole } from "@/features/auth/server";
 import { jsonError, jsonOk } from "@/lib/http/responses";
-import { softDeleteCompany, updateCompany } from "@/lib/services/companies";
+import { softDeleteCompany, updateCompany } from "@/features/companies/server";
 import { AppError } from "@/lib/utils/errors";
-import { validateCompanyId, validateUpdateCompany } from "@/lib/validations/company";
+import { validateCompanyId, validateUpdateCompany } from "@/features/companies/server";
 
 interface RouteParams {
   params: Promise<{ id: string }>;

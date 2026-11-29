@@ -14,6 +14,20 @@ export class AppError extends Error {
 }
 
 /**
+ * Authentication/authorization failure raised by session guards. Lives beside
+ * `AppError` so the HTTP adapter can map it without importing a feature module.
+ */
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    public readonly code: "UNAUTHENTICATED" | "FORBIDDEN",
+  ) {
+    super(message);
+    this.name = "AuthError";
+  }
+}
+
+/**
  * Converts an unknown thrown value into a safe message. Internal/unknown errors
  * are replaced with a generic message so implementation details never leak.
  */

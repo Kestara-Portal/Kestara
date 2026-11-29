@@ -1,10 +1,10 @@
-import { AuthError, requireRole } from "@/lib/auth/session";
+import { AuthError, requireRole } from "@/features/auth/server";
 import { readJsonBody, toRouteError } from "@/lib/http/route-error";
 import { jsonError, jsonOk, jsonValidationError } from "@/lib/http/responses";
-import { getCompaniesForAdmin, registerCompany } from "@/lib/services/companies";
-import { supabaseCompanyDeps } from "@/lib/services/companies-deps";
+import { getCompaniesForAdmin, registerCompany } from "@/features/companies/server";
+import { supabaseCompanyDeps } from "@/features/companies/server";
 import { AppError } from "@/lib/utils/errors";
-import { validateCompanyRegistration } from "@/lib/validations/company";
+import { validateCompanyRegistration } from "@/features/companies/server";
 
 /**
  * GET /api/companies

@@ -1,6 +1,6 @@
-import { AuthError, requireRole } from "@/lib/auth/session";
+import { AuthError, requireRole } from "@/features/auth/server";
 import { jsonError, jsonOk } from "@/lib/http/responses";
-import { updateApplicationStatus } from "@/lib/services/applications";
+import { updateApplicationStatus } from "@/features/applications/server";
 import { AppError } from "@/lib/utils/errors";
 
 interface RouteParams {

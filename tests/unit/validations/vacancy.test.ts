@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeSkills, validateVacancyUpdate } from "@/lib/validations/vacancy";
+import { normalizeSkills, validateVacancyUpdate } from "@/features/vacancies/server";
 
 const VALID_UPDATE = {
   title: "Backend Engineer",

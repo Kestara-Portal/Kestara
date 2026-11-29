@@ -1,6 +1,6 @@
 ﻿import { describe, expect, it } from "vitest";
 
-import { calculateSkillMatchScore } from "@/lib/matching/skill-match";
+import { calculateSkillMatchScore } from "@/features/blind-screening/server";
 
 describe("calculateSkillMatchScore", () => {
   it("returns null when a job has no skill requirements", () => {

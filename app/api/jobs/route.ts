@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser } from "@/features/auth/server";
 import { jsonError, jsonOk, jsonValidationError } from "@/lib/http/responses";
-import { jobCreateSchema } from "@/lib/validations/job";
+import { jobCreateSchema } from "@/features/vacancies/server";
 import { zodFieldErrors } from "@/lib/validations/zod-helpers";
 
 // Create and publish a job vacancy (recruiter only).

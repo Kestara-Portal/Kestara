@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CurrentUser } from "@/lib/auth/session";
+import type { CurrentUser } from "@/features/auth/server";
 import {
   assertNoCompanyCollision,
   authorizeCompanyUpdate,
   updateCompany,
   type UpdateCompanyDeps,
-} from "@/lib/services/companies";
-import type { UpdateCompanyInput } from "@/lib/validations/company";
+} from "@/features/companies/server";
+import type { UpdateCompanyInput } from "@/features/companies/server";
 import { AppError } from "@/lib/utils/errors";
 import type { CompanyRow } from "@/types/database";
 

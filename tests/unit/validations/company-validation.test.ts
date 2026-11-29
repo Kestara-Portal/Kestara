@@ -6,7 +6,7 @@ import {
   normalizeCompanyWebsite,
   validateCompanyId,
   validateUpdateCompany,
-} from "@/lib/validations/company";
+} from "@/features/companies/server";
 
 const VALID_COMPANY_ID = "3f6c8a1e-1c2b-4a8f-9d7e-6b5a4c3d2e1f";
 

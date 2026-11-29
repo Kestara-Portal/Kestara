@@ -4,7 +4,7 @@ import {
   isAccountStatus,
   validateAccountStatus,
   validateUserId,
-} from "@/lib/validations/admin";
+} from "@/features/admin/server";
 
 describe("admin validation", () => {
   describe("isAccountStatus", () => {

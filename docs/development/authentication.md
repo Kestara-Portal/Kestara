@@ -14,7 +14,7 @@
 
 ## Session helpers
 
-`lib/auth/session.ts`:
+`features/auth/session.ts`:
 
 - `getCurrentUser()` → authenticated user + profile, or `null`.
 - `requireUser()` → throws `AuthError("UNAUTHENTICATED")` when absent.
@@ -23,7 +23,7 @@
 
 ## Server actions
 
-`lib/auth/actions.ts`:
+`features/auth/actions.ts`:
 
 - `signUpAction` — validates input, allows **only** public roles, calls `supabase.auth.signUp`.
 - `signInAction` — validates input, calls `signInWithPassword`.

@@ -5,7 +5,7 @@ const { getCurrentUserMock, createClientMock } = vi.hoisted(() => ({
   createClientMock: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/session", () => ({ getCurrentUser: getCurrentUserMock }));
+vi.mock("@/features/auth/server", () => ({ getCurrentUser: getCurrentUserMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 
 import { PATCH } from "@/app/api/profile/route";

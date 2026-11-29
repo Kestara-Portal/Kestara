@@ -1,6 +1,6 @@
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser } from "@/features/auth/server";
 import { jsonError, jsonOk } from "@/lib/http/responses";
-import { getVerifiedCompaniesForRecruiter } from "@/lib/jobs/companies";
+import { getVerifiedCompaniesForRecruiter } from "@/features/vacancies/server";
 
 export async function GET() {
   const user = await getCurrentUser();

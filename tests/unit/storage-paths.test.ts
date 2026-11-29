@@ -5,7 +5,7 @@ import {
   PORTFOLIO_BUCKET,
   buildAvatarPath,
   buildPortfolioMediaPath,
-} from "@/lib/storage/paths";
+} from "@/features/profile/server";
 
 describe("storage paths", () => {
   it("uses the documented bucket names", () => {

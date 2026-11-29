@@ -5,7 +5,7 @@ import {
   portfolioInputSchema,
   profileUpdateSchema,
   skillInputSchema,
-} from "@/lib/validations/profile";
+} from "@/features/profile/server";
 
 describe("profileUpdateSchema", () => {
   it("accepts a valid profile and normalizes empty optionals to null", () => {

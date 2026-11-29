@@ -7,7 +7,7 @@ import {
   validateLogin,
   validatePassword,
   validateRegistration,
-} from "@/lib/validations/auth";
+} from "@/features/auth/server";
 
 describe("auth validation", () => {
   it("accepts a valid email and rejects invalid ones", () => {

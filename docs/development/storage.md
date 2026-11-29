@@ -20,7 +20,7 @@ portfolio-files/{user_id}/{item_id}/{file_id}.{ext}
 
 The first path segment must equal `auth.uid()`. Storage policies enforce this with `(storage.foldername(name))[1] = auth.uid()::text`.
 
-Path builders live in `lib/storage/paths.ts`:
+Path builders live in `features/profile/storage-paths.ts`:
 
 - `buildAvatarPath(userId, fileId, ext)`
 - `buildPortfolioMediaPath(userId, itemId, fileId, ext)`

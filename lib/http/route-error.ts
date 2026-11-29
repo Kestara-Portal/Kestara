@@ -1,5 +1,4 @@
-import { AuthError } from "@/lib/auth/session";
-import { AppError } from "@/lib/utils/errors";
+import { AppError, AuthError } from "@/lib/utils/errors";
 
 import { jsonError } from "./responses";
 

@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser } from "@/features/auth/server";
 import { statusForDbError } from "@/lib/http/db-error";
 import { jsonError, jsonOk, jsonValidationError } from "@/lib/http/responses";
-import { portfolioInputSchema } from "@/lib/validations/profile";
+import { portfolioInputSchema } from "@/features/profile/server";
 import { zodFieldErrors } from "@/lib/validations/zod-helpers";
 
 const PORTFOLIO_COLUMNS =

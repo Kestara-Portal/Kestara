@@ -6,7 +6,7 @@ import {
   formatDate,
   summarizeApplications,
   summarizeVacancies,
-} from "@/lib/services/dashboard-summary";
+} from "@/features/dashboard/server";
 import type { ApplicationStatus } from "@/types/database";
 
 describe("summarizeApplications", () => {

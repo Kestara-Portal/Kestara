@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-import { requireRole } from "@/lib/auth/session";
+import { requireRole } from "@/features/auth/server";
 import { readJsonBody, toRouteError } from "@/lib/http/route-error";
 import { jsonError, jsonOk, jsonValidationError } from "@/lib/http/responses";
-import { supabaseVacancyDeps } from "@/lib/services/vacancies-deps";
-import { getVacancyForEdit, updateVacancy } from "@/lib/services/vacancies";
-import { validateVacancyUpdate } from "@/lib/validations/vacancy";
+import { supabaseVacancyDeps } from "@/features/vacancies/server";
+import { getVacancyForEdit, updateVacancy } from "@/features/vacancies/server";
+import { validateVacancyUpdate } from "@/features/vacancies/server";
 
 const vacancyIdSchema = z.uuid();
 

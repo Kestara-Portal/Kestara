@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { CurrentUser } from "@/lib/auth/session";
+import type { CurrentUser } from "@/features/auth/server";
 import {
   assertApplicationOwner,
   assertWithdrawableLifecycle,
@@ -9,7 +9,7 @@ import {
   toMyApplication,
   withdrawApplication,
   type WithdrawApplicationDeps,
-} from "@/lib/services/applications";
+} from "@/features/applications/server";
 import { AppError } from "@/lib/utils/errors";
 import type { ApplicationStatus, JobApplicationRow } from "@/types/database";
 

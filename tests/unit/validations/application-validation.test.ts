@@ -4,7 +4,7 @@ import {
   WITHDRAWAL_REASON_MAX,
   validateApplicationId,
   validateWithdrawApplication,
-} from "@/lib/validations/application";
+} from "@/features/applications/server";
 
 const APPLICATION_ID = "8b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e";
 

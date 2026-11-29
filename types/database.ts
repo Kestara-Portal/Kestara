@@ -1,4 +1,4 @@
-import type { AppRole, PublicRole } from "@/lib/auth/roles";
+import type { AppRole, PublicRole } from "@/features/auth/roles";
 
 export interface UserRow {
   id: string;
@@ -165,4 +165,4 @@ export type {
   BlindPortfolioItem,
   BlindSkill,
   JobScreeningInfo,
-} from "@/lib/services/blind-profile";
+} from "@/features/blind-screening/service";

@@ -2,9 +2,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { AdminOverviewView } from "@/components/dashboard/admin-overview";
-import { JobseekerOverviewView } from "@/components/dashboard/jobseeker-overview";
-import { RecruiterOverviewView } from "@/components/dashboard/recruiter-overview";
+import { AdminOverviewView } from "@/features/dashboard";
+import { JobseekerOverviewView } from "@/features/dashboard";
+import { RecruiterOverviewView } from "@/features/dashboard";
 
 /**
  * Renders each role view with fixture data, so the populated markup is

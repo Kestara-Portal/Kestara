@@ -1,9 +1,9 @@
-import { AuthError, requireUser } from "@/lib/auth/session";
-import { getCurrentUser } from "@/lib/auth/session";
+import { AuthError, requireUser } from "@/features/auth/server";
+import { getCurrentUser } from "@/features/auth/server";
 import { jsonError, jsonOk, jsonValidationError } from "@/lib/http/responses";
-import { getOwnProfile } from "@/lib/services/profile";
+import { getOwnProfile } from "@/features/profile/server";
 import { createClient } from "@/lib/supabase/server";
-import { profileUpdateSchema } from "@/lib/validations/profile";
+import { profileUpdateSchema } from "@/features/profile/server";
 import { zodFieldErrors } from "@/lib/validations/zod-helpers";
 
 // KP-17: GET /api/profile

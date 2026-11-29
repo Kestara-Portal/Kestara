@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { validateJobManagement } from "@/lib/services/jobs";
-import type { CurrentUser } from "@/lib/auth/session";
+import { validateJobManagement } from "@/features/vacancies/server";
+import type { CurrentUser } from "@/features/auth/server";
 
 describe("validateJobManagement (KP-47)", () => {
   const adminUser: CurrentUser = {

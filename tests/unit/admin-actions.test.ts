@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthError } from "@/lib/auth/session";
+import { AuthError } from "@/features/auth/server";
 
 /**
  * The admin Server Actions ship their action id to the browser, so the role
@@ -14,9 +14,9 @@ const { requireRole, createClient, revalidatePath } = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/session", async () => {
+vi.mock("@/features/auth/session", async () => {
   const actual =
-    await vi.importActual<typeof import("@/lib/auth/session")>("@/lib/auth/session");
+    await vi.importActual<typeof import("@/features/auth/session")>("@/features/auth/session");
   return { ...actual, requireRole };
 });
 
@@ -24,7 +24,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient }));
 
 vi.mock("next/cache", () => ({ revalidatePath }));
 
-const { getAdminUsers, setAccountStatusAction } = await import("@/lib/auth/admin-actions");
+const { getAdminUsers, setAccountStatusAction } = await import("@/features/admin/server");
 
 const adminUser = {
   id: "11111111-1111-4111-8111-111111111111",

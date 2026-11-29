@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser } from "@/features/auth/server";
 import { statusForDbError } from "@/lib/http/db-error";
 import { jsonError, jsonOk, jsonValidationError } from "@/lib/http/responses";
-import { skillInputSchema } from "@/lib/validations/profile";
+import { skillInputSchema } from "@/features/profile/server";
 import { zodFieldErrors } from "@/lib/validations/zod-helpers";
 
 const SKILL_COLUMNS = "id, user_id, skill_name, category, description, created_at, updated_at";
