@@ -84,6 +84,7 @@ Enforced by `eslint.config.mjs` (no-restricted-imports) and `tests/unit/architec
 **Roles and secrets**
 - Never let a user set or promote their own role through registration, profile fields, or metadata.
 - No `.env*` contents, tokens, or service-role keys in code, logs, docs, or `NEXT_PUBLIC_*`.
+- Missing Supabase env? Run `npm run env:pull` (reads the keys from the linked project into `.env.local`). Never ask a teammate for the file, never paste it into chat, never commit `.env.local` or `.env.admin-credentials`.
 
 **Git**
 - Never `git commit`, `git push`, force-push, or rewrite history unless the user asks for it in that message.
