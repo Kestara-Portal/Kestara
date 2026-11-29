@@ -26,6 +26,21 @@ Recommended local split:
 - `.env` → `DATABASE_URL` (+ `NEXTAUTH_SECRET`, `NEXTAUTH_URL` if testing legacy login).
 - `.env.local` → `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (optionally repeat `NEXTAUTH_*`).
 
+## Getting the Supabase values without asking a teammate
+
+The project URL and publishable key are already in `.env.example` and are safe to share. The secret key is not, and never should be committed.
+
+If you have access to the Supabase project (`supabase login`, then `supabase link`), pull every value into your own `.env.local` in one step:
+
+```bash
+npm run env:pull              # writes the three Supabase values into .env.local
+npm run env:pull -- --dry-run # shows what would change, writes nothing
+```
+
+The script reads the linked project ref from `supabase/.temp/linked-project.json`, asks the Supabase CLI for the keys, and merges them into `.env.local` without touching any other line. It never prints a key, only a masked tail. Nothing is written to Git, so no one has to send you a credentials file.
+
+No Supabase access yet? Ask a project owner to invite you (Dashboard -> Project Settings -> Team), or to place the secret key in the team vault. Do not commit `.env.local` or `.env.admin-credentials` to make this faster: the repository history is permanent, and the secret key bypasses RLS.
+
 ## Variables
 
 ### Application
