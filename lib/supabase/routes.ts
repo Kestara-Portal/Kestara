@@ -4,7 +4,7 @@
  */
 
 /** Routes that require a session. */
-const PROTECTED_PREFIXES = ["/jobs/new", "/dashboard", "/admin", "/recruiter"] as const;
+const PROTECTED_PREFIXES = ["/jobs/new", "/dashboard", "/admin", "/recruiter", "/komunitas"] as const;
 const PROTECTED_EXACT = ["/profile"] as const;
 
 /**
