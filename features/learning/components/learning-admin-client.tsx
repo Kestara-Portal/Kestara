@@ -154,14 +154,13 @@ export function LearningAdminClient({ materials }: { materials: LearningMaterial
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/admin/learning/${material.id}/edit`}
-                      className="inline-flex min-h-9 items-center rounded-[10px] border border-control-border bg-white px-3.5 text-sm font-medium text-foreground transition hover:bg-brand-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      className="inline-flex min-h-11 items-center rounded-[10px] border border-control-border bg-white px-3.5 text-sm font-medium text-foreground transition hover:bg-brand-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                       Ubah
                     </Link>
                     <Button
                       type="button"
                       variant="secondary"
-                      size="sm"
                       loading={pendingId === material.id}
                       onClick={() => void handleTogglePublished(material)}
                     >
@@ -170,7 +169,6 @@ export function LearningAdminClient({ materials }: { materials: LearningMaterial
                     <Button
                       type="button"
                       variant="danger"
-                      size="sm"
                       onClick={() => {
                         setDeleteError(null);
                         setToDelete(material);
