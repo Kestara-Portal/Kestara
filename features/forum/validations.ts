@@ -31,3 +31,17 @@ export const forumTopicCreateSchema = z.object({
 });
 
 export type ForumTopicCreateInput = z.infer<typeof forumTopicCreateSchema>;
+
+/**
+ * KP-124 / KP-128: mengubah isi postingan atau balasan sendiri.
+ * Batas panjang sama dengan forumTopicCreateSchema dan CHECK di forum_posts.
+ */
+export const forumPostEditSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(FORUM_BODY_MIN, `Isi postingan minimal ${FORUM_BODY_MIN} karakter.`)
+    .max(FORUM_BODY_MAX, `Isi postingan maksimal ${FORUM_BODY_MAX} karakter.`),
+});
+
+export type ForumPostEditInput = z.infer<typeof forumPostEditSchema>;

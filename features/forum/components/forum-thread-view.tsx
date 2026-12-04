@@ -10,6 +10,7 @@ import { AppError } from "@/lib/utils/errors";
 import { forumAuthorLabel, type ForumPostView, type ForumThread } from "../dto";
 import { formatForumDate } from "../format";
 import { getForumThread } from "../read-service";
+import { ForumPostCard } from "./forum-post-card";
 
 export const metadata: Metadata = {
   title: "Topik Diskusi",
@@ -28,6 +29,10 @@ function BackLink() {
   );
 }
 
+/**
+ * Balasan pada topik ini masih hanya-baca di PBI ini: penyuntingan balasan
+ * ditangani terpisah di KP-128.
+ */
 function PostCard({ post }: { post: ForumPostView }) {
   const date = formatForumDate(post.createdAt);
 
@@ -48,7 +53,7 @@ export default async function ForumThreadView({ topicId }: { topicId: string }) 
 
   let thread: ForumThread | null = null;
   try {
-    thread = await getForumThread(topicId);
+    thread = await getForumThread(topicId, user.id);
   } catch (error) {
     if (error instanceof AppError && error.status === 404) {
       notFound();
@@ -91,7 +96,7 @@ export default async function ForumThreadView({ topicId }: { topicId: string }) 
           </p>
         </div>
 
-        {opener ? <PostCard post={opener} /> : null}
+        {opener ? <ForumPostCard post={opener} /> : null}
 
         {thread.truncated ? (
           <Alert tone="info">

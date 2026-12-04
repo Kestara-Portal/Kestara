@@ -131,7 +131,8 @@ This matrix is a starting proposal. Final permissions must match approved PBI ac
 ### Forum
 
 - Authenticated users may read content according to forum visibility.
-- Authors may edit/delete their own content according to moderation rules.
+- Authors may edit the body of their own published posts (opening post or reply); the database stamps `edited_at` through a trigger.
+- Title, category, status and ownership stay closed to authors, so moderation remains with admin. There is no delete path yet.
 - Admin moderation must be controlled.
 - A deleted post's replies and audit trail require an explicit retention rule.
 

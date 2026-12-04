@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { AppError } from "@/lib/utils/errors";
 
-import type { ForumTopicCreateInput } from "./validations";
+import { isForumId } from "./dto";
+import type { ForumPostEditInput, ForumTopicCreateInput } from "./validations";
 
 /**
  * KP-118: membuat topik forum beserta postingan pertamanya.
@@ -53,4 +54,72 @@ export async function createForumTopic(input: ForumTopicCreateInput): Promise<st
   }
 
   return data;
+}
+
+export interface ForumPostEditResult {
+  id: string;
+  body: string;
+  editedAt: string | null;
+}
+
+/**
+ * KP-124 / KP-128: mengubah isi postingan milik pemanggil.
+ *
+ * Kepemilikan ditegakkan dua kali: filter author_id di query ini, dan RLS
+ * forum_posts_update_author di database. Baris milik orang lain, atau id yang
+ * tidak ada, sama-sama menghasilkan 404 supaya keberadaan postingan tidak bocor.
+ * edited_at diisi trigger database, bukan dari klien.
+ */
+export async function updateOwnForumPost(
+  postId: string,
+  authorId: string,
+  input: ForumPostEditInput,
+): Promise<ForumPostEditResult> {
+  if (!isForumId(postId)) {
+    throw new AppError("Postingan tidak ditemukan.", "NOT_FOUND", 404);
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("forum_posts")
+    .update({ body: input.body })
+    .eq("id", postId)
+    .eq("author_id", authorId)
+    .select("id, body, edited_at")
+    .maybeSingle();
+
+  if (error) {
+    // 42501: sesi, akun, atau kepemilikan ditolak database.
+    if (error.code === "42501") {
+      throw new AppError(
+        "Anda hanya dapat mengubah postingan milik Anda sendiri.",
+        "FORBIDDEN",
+        403,
+      );
+    }
+    // 22023 / 23514: isi ditolak validasi database.
+    if (error.code === "22023" || error.code === "23514") {
+      throw new AppError(
+        "Isi postingan tidak valid. Periksa kembali isian Anda.",
+        "VALIDATION_ERROR",
+        422,
+      );
+    }
+    throw new AppError(
+      "Postingan belum dapat disimpan. Coba lagi nanti.",
+      "FORUM_POST_EDIT_FAILED",
+      500,
+    );
+  }
+
+  const row = data as unknown as { id: string; body: string; edited_at: string | null } | null;
+  if (!row) {
+    throw new AppError(
+      "Postingan tidak ditemukan atau bukan milik Anda.",
+      "NOT_FOUND",
+      404,
+    );
+  }
+
+  return { id: row.id, body: row.body, editedAt: row.edited_at };
 }
