@@ -166,3 +166,28 @@ export type {
   BlindSkill,
   JobScreeningInfo,
 } from "@/features/blind-screening/service";
+
+export const FORUM_CONTENT_STATUSES = ["published", "hidden", "removed"] as const;
+
+export type ForumContentStatus = (typeof FORUM_CONTENT_STATUSES)[number];
+
+export interface ForumTopicRow {
+  id: string;
+  author_id: string;
+  title: string;
+  category: string | null;
+  status: ForumContentStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ForumPostRow {
+  id: string;
+  topic_id: string;
+  author_id: string;
+  parent_post_id: string | null;
+  body: string;
+  status: ForumContentStatus;
+  created_at: string;
+  updated_at: string;
+}
