@@ -28,7 +28,10 @@ function getSidebarItems(role: CurrentUser["role"]): SidebarItem[] {
   ];
 
   if (role === "jobseeker") {
-    items.push({ href: "/dashboard/jobseeker/applications", label: "Lamaran Saya" });
+    items.push(
+      { href: "/learning", label: "Materi Belajar" },
+      { href: "/dashboard/jobseeker/applications", label: "Lamaran Saya" },
+    );
   }
 
   if (role === "recruiter") {

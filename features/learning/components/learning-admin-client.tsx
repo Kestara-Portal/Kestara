@@ -181,6 +181,16 @@ export function LearningAdminClient({ materials }: { materials: LearningMaterial
                   </div>
                 </div>
 
+                {material.isPublished ? (
+                  <p className="mt-3 text-xs text-muted">
+                    <Link
+                      href={`/learning/${material.id}`}
+                      className="text-brand underline underline-offset-2 hover:text-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      Lihat tampilan pencari kerja
+                    </Link>
+                  </p>
+                ) : null}
               </li>
             );
           })}
