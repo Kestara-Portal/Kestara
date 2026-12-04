@@ -107,10 +107,10 @@ This matrix is a starting proposal. Final permissions must match approved PBI ac
 
 ### Micro-learning
 
-- Users may read published content available to their role.
-- Admin manages content.
-- Users may read/update only their own progress.
-- Prevent users from assigning progress to another user.
+- `public.training_materials` is readable by authenticated users only when `is_published = true`.
+- Admin has full SELECT, INSERT, UPDATE and DELETE through `public.is_admin()`.
+- `created_by` is set from the session and cannot be changed by an update (column-level GRANT).
+- Progress is not implemented; users may not write progress until the model is approved.
 
 ### Skill assessment
 

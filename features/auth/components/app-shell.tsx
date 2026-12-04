@@ -43,6 +43,7 @@ function getSidebarItems(role: CurrentUser["role"]): SidebarItem[] {
     items.push(
       { href: "/admin/users", label: "Kelola Pengguna" },
       { href: "/admin/companies", label: "Kelola Perusahaan" },
+      { href: "/admin/learning", label: "Kelola Materi" },
     );
   }
 
