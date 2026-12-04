@@ -51,3 +51,10 @@ export interface ForumThread {
   /** True bila jumlah postingan melebihi batas FORUM_THREAD_POST_LIMIT. */
   truncated: boolean;
 }
+
+/** Membaca parameter query bilangan bulat positif, atau fallback bila tidak valid. */
+export function parsePositiveInt(value: string | null, fallback: number): number {
+  if (value === null) return fallback;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
