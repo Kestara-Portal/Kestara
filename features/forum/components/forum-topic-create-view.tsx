@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Buat Topik Diskusi",
 };
 
-const ACTIVE_PATH = "/komunitas/baru";
+const ACTIVE_PATH = "/komunitas";
 
 export default async function ForumTopicCreateView() {
   const user = await getCurrentUser();

@@ -48,7 +48,7 @@ function getSidebarItems(role: CurrentUser["role"]): SidebarItem[] {
 
   items.push(
     { label: "Asesmen Karier" },
-    { href: "/komunitas/baru", label: "Komunitas" },
+    { href: "/komunitas", label: "Komunitas" },
     { label: "Mentorship" },
   );
 
