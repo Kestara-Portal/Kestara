@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell, getCurrentUser } from "@/features/auth/server";
 import { AppError } from "@/lib/utils/errors";
 
-import { forumAuthorLabel, type ForumPostView, type ForumThread } from "../dto";
+import { forumAuthorLabel, type ForumThread } from "../dto";
 import { formatForumDate } from "../format";
 import { getForumThread } from "../read-service";
 import { ForumPostCard } from "./forum-post-card";
@@ -26,22 +26,6 @@ function BackLink() {
     >
       ← Kembali ke komunitas
     </Link>
-  );
-}
-
-/**
- * Balasan pada topik ini masih hanya-baca di PBI ini: penyuntingan balasan
- * ditangani terpisah di KP-128.
- */
-function PostCard({ post }: { post: ForumPostView }) {
-  const date = formatForumDate(post.createdAt);
-
-  return (
-    <article className="rounded-[14px] border border-line bg-white p-5">
-      <p className="text-sm font-semibold text-foreground">{forumAuthorLabel(post.authorName)}</p>
-      {date ? <p className="text-xs text-muted">{date}</p> : null}
-      <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-foreground">{post.body}</p>
-    </article>
   );
 }
 
@@ -114,7 +98,7 @@ export default async function ForumThreadView({ topicId }: { topicId: string }) 
               description="Balasan pada topik ini akan muncul di sini."
             />
           ) : (
-            replies.map((post) => <PostCard key={post.id} post={post} />)
+            replies.map((post) => <ForumPostCard key={post.id} post={post} />)
           )}
         </section>
       </main>
