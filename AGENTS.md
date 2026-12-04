@@ -44,6 +44,8 @@ Enforced by `eslint.config.mjs` (no-restricted-imports) and `tests/unit/architec
 | `features/profile` | Profile, skills and portfolio service, DTOs, validation, storage paths, profile UI |
 | `features/dashboard` | Role overview aggregation, summary helpers, dashboard views, stat and status components |
 | `features/admin` | Admin user actions, account status validation, provisioning, user management UI |
+| `features/forum` | Topic list, thread read, topic creation, author-only post editing, author-name lookup, forum views and post UI |
+| `features/learning` | Training material validation and DTOs, admin content management, published catalogue and detail views |
 
 ## Routes
 
@@ -59,6 +61,9 @@ Enforced by `eslint.config.mjs` (no-restricted-imports) and `tests/unit/architec
 | `/dashboard/company/register`, `/dashboard/company/[id]/edit` | `features/companies` |
 | `/admin/users`, `/admin/hapus-akun` | `features/admin` |
 | `/admin/companies` | `features/companies` |
+| `/admin/learning`, `/admin/learning/[id]/edit` | `features/learning` |
+| `/learning`, `/learning/[id]` | `features/learning` |
+| `/komunitas`, `/komunitas/baru`, `/komunitas/[id]` | `features/forum` |
 | `/auth/login`, `/auth/register`, `/auth/callback`, `/auth/logout` | `features/auth` |
 | `/api/applications/*`, `/api/recruiter/jobs/*` | `features/applications`, `features/blind-screening` |
 | `/api/jobs/*`, `/api/lowongan`, `/api/vacancies/*` | `features/vacancies` |
