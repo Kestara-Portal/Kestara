@@ -207,15 +207,21 @@ The blind-profile allowlist, matching score, and identity reveal conditions are 
 
 Support PBI-03.
 
-### `public.learning_modules`
+### `public.training_materials` (implemented, KP-84 / KP-88)
 
-Proposed attributes: `id`, title, description, content type, content reference/URL, publication status, creator, timestamps.
+Columns: `id`, `title`, `summary`, `content_type` (`article` | `video` | `module`), `content_body`, `media_url`, `category`, `skill_tag`, `estimated_minutes`, `is_published`, `created_by`, `created_at`, `updated_at`.
 
-### `public.learning_progress`
+- `content_type = 'video'` requires `media_url`; `article` and `module` require `content_body`.
+- `media_url` must be an https URL with a public host. Only YouTube and Vimeo links are embedded; other hosts open as a normal external link.
+- New rows default to `is_published = false`, so a create action always lands in the draft state described by E03-C.
+- `content_body` is plain text and is rendered as paragraphs, never as HTML.
+- `estimated_minutes` is nullable: null means the duration was not stated, not zero.
+
+### `public.learning_progress` (proposed)
 
 Proposed attributes: `id`, `user_id`, `learning_module_id`, progress state/percentage, started timestamp, completed timestamp, updated timestamp.
 
-Confirm whether the learning module contains one item or multiple lessons before adding a separate lessons table.
+Confirm whether the learning module contains one item or multiple lessons before adding a separate lessons table. Progress is not implemented: KP-84 and KP-88 cover content management and reading only, and the UI must not display progress numbers until this table and its rules are approved.
 
 ## 7. Skill Assessment Tables
 
