@@ -40,6 +40,10 @@ export interface ForumPostView {
   parentPostId: string | null;
   body: string;
   authorName: string | null;
+  /** True bila postingan milik pembaca saat ini. Id penulis tidak dikirim ke client. */
+  isAuthor: boolean;
+  /** Null berarti belum pernah diedit. */
+  editedAt: string | null;
   createdAt: string;
 }
 

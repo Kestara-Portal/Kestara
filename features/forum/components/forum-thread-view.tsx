@@ -7,9 +7,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell, getCurrentUser } from "@/features/auth/server";
 import { AppError } from "@/lib/utils/errors";
 
-import { forumAuthorLabel, type ForumPostView, type ForumThread } from "../dto";
+import { forumAuthorLabel, type ForumThread } from "../dto";
 import { formatForumDate } from "../format";
 import { getForumThread } from "../read-service";
+import { ForumPostCard } from "./forum-post-card";
 
 export const metadata: Metadata = {
   title: "Topik Diskusi",
@@ -28,18 +29,6 @@ function BackLink() {
   );
 }
 
-function PostCard({ post }: { post: ForumPostView }) {
-  const date = formatForumDate(post.createdAt);
-
-  return (
-    <article className="rounded-[14px] border border-line bg-white p-5">
-      <p className="text-sm font-semibold text-foreground">{forumAuthorLabel(post.authorName)}</p>
-      {date ? <p className="text-xs text-muted">{date}</p> : null}
-      <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-foreground">{post.body}</p>
-    </article>
-  );
-}
-
 export default async function ForumThreadView({ topicId }: { topicId: string }) {
   const user = await getCurrentUser();
   if (!user) {
@@ -48,7 +37,7 @@ export default async function ForumThreadView({ topicId }: { topicId: string }) 
 
   let thread: ForumThread | null = null;
   try {
-    thread = await getForumThread(topicId);
+    thread = await getForumThread(topicId, user.id);
   } catch (error) {
     if (error instanceof AppError && error.status === 404) {
       notFound();
@@ -91,7 +80,7 @@ export default async function ForumThreadView({ topicId }: { topicId: string }) 
           </p>
         </div>
 
-        {opener ? <PostCard post={opener} /> : null}
+        {opener ? <ForumPostCard post={opener} /> : null}
 
         {thread.truncated ? (
           <Alert tone="info">
@@ -109,7 +98,7 @@ export default async function ForumThreadView({ topicId }: { topicId: string }) 
               description="Balasan pada topik ini akan muncul di sini."
             />
           ) : (
-            replies.map((post) => <PostCard key={post.id} post={post} />)
+            replies.map((post) => <ForumPostCard key={post.id} post={post} />)
           )}
         </section>
       </main>

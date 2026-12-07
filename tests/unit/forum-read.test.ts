@@ -276,4 +276,40 @@ describe("getForumThread", () => {
 
     await expect(getForumThread(TOPIC_1)).rejects.toMatchObject({ status: 500 });
   });
+
+  it("marks the viewer's own posts and passes edited_at through", async () => {
+    createClientMock.mockResolvedValue(
+      client({
+        topics: [{ data: topicRow, error: null }],
+        posts: {
+          data: [
+            {
+              id: "p1",
+              author_id: AUTHOR_A,
+              parent_post_id: null,
+              body: "Isi topik pertama.",
+              edited_at: "2026-12-04T09:00:00Z",
+              created_at: "2026-12-03T10:00:00Z",
+            },
+            {
+              id: "p2",
+              author_id: AUTHOR_B,
+              parent_post_id: "p1",
+              body: "Sebuah balasan.",
+              edited_at: null,
+              created_at: "2026-12-03T11:00:00Z",
+            },
+          ],
+          error: null,
+          count: 2,
+        },
+      }),
+    );
+
+    const thread = await getForumThread(TOPIC_1, AUTHOR_A);
+
+    expect(thread.posts.map((post) => post.isAuthor)).toEqual([true, false]);
+    expect(thread.posts[0]?.editedAt).toBe("2026-12-04T09:00:00Z");
+    expect(thread.posts[1]?.editedAt).toBeNull();
+  });
 });

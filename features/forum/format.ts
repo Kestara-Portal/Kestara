@@ -9,3 +9,13 @@ export function formatForumDate(iso: string): string | null {
     timeZone: "Asia/Jakarta",
   });
 }
+
+/**
+ * Label suntingan. Mengembalikan null bila postingan belum pernah diedit, supaya
+ * UI tidak menampilkan tanda "diedit" pada isi yang belum berubah.
+ */
+export function formatForumEditedLabel(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = formatForumDate(iso);
+  return date ? `diedit ${date}` : "diedit";
+}

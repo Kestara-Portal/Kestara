@@ -34,6 +34,7 @@ interface PostRow {
   author_id: string;
   parent_post_id: string | null;
   body: string;
+  edited_at: string | null;
   created_at: string;
 }
 
@@ -132,7 +133,10 @@ export async function getForumTopics(page: number, limit: number): Promise<Forum
   };
 }
 
-export async function getForumThread(topicId: string): Promise<ForumThread> {
+export async function getForumThread(
+  topicId: string,
+  viewerId: string | null = null,
+): Promise<ForumThread> {
   if (!isForumId(topicId)) {
     throw new AppError("Topik tidak ditemukan.", "NOT_FOUND", 404);
   }
@@ -158,7 +162,7 @@ export async function getForumThread(topicId: string): Promise<ForumThread> {
 
   const { data: postData, error: postError, count } = await supabase
     .from("forum_posts")
-    .select("id, author_id, parent_post_id, body, created_at", { count: "exact" })
+    .select("id, author_id, parent_post_id, body, edited_at, created_at", { count: "exact" })
     .eq("topic_id", topicId)
     .eq("status", "published")
     .order("created_at", { ascending: true })
@@ -181,6 +185,8 @@ export async function getForumThread(topicId: string): Promise<ForumThread> {
     parentPostId: row.parent_post_id ?? null,
     body: row.body,
     authorName: names.get(row.author_id) ?? null,
+    isAuthor: viewerId !== null && row.author_id === viewerId,
+    editedAt: row.edited_at ?? null,
     createdAt: row.created_at,
   }));
 
