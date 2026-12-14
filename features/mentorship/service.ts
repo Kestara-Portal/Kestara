@@ -1,14 +1,17 @@
 import type { CurrentUser } from "@/features/auth/server";
-import { AppError } from "@/lib/utils/errors";
 import { createClient } from "@/lib/supabase/server";
+import { AppError } from "@/lib/utils/errors";
 
-import type {
-  ActiveMentor,
-  MentorAvailability,
-  MentorshipSessionSummary,
+import type { MentorshipSessionStatus } from "./constants";
+import {
+  sortMentorshipSessions,
+  type ActiveMentor,
+  type CancelMentorshipSessionResult,
+  type MentorAvailability,
+  type MentorshipSessionSummary,
+  type SoftDeleteMentorshipSessionResult,
 } from "./dto";
-import { sortMentorshipSessions } from "./dto";
-import type { MentorshipRequestInput } from "./validations";
+import { validateSessionId, type MentorshipRequestInput } from "./validations";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -39,6 +42,26 @@ export interface MentorshipDeps {
   listActiveMentors(): Promise<ActiveMentor[]>;
   requestSession(input: MentorshipRequestInput): Promise<{ id: string }>;
   listMySessions(): Promise<MentorshipSessionSummary[]>;
+}
+
+export interface RpcErrorLike {
+  code?: string | null;
+  message?: string | null;
+}
+
+export interface RpcResponse<T> {
+  data: T | null;
+  error: RpcErrorLike | null;
+}
+
+export interface MentorshipActionDeps {
+  callCancelRpc: (
+    sessionId: string,
+    reason: string | null,
+  ) => Promise<RpcResponse<CancelMentorshipSessionResult>>;
+  callSoftDeleteRpc: (
+    sessionId: string,
+  ) => Promise<RpcResponse<SoftDeleteMentorshipSessionResult>>;
 }
 
 function mapMentor(row: MentorRpcRow): ActiveMentor {
@@ -197,4 +220,200 @@ export async function getMyMentorshipSessions(
       : session.mentorId === actor.id,
   );
   return sortMentorshipSessions(participatingSessions);
+}
+
+/**
+ * KP-112 / E07-D: Server-side use cases for cancelling and soft-deleting
+ * mentorship sessions via SECURITY INVOKER PostgreSQL RPCs.
+ */
+
+function assertActorCanManageSession(actor: CurrentUser): void {
+  if (actor.accountStatus !== "active") {
+    throw new AppError(
+      "Akun Anda tidak aktif dan tidak dapat mengelola sesi bimbingan.",
+      "FORBIDDEN",
+      403,
+    );
+  }
+  if (actor.role !== "jobseeker" && actor.role !== "mentor") {
+    throw new AppError(
+      "Hanya Mentor atau Pencari Kerja yang dapat mengelola sesi bimbingan.",
+      "FORBIDDEN",
+      403,
+    );
+  }
+}
+
+/**
+ * Maps PostgreSQL RPC error codes/messages from `20261214110000_kp112_mentorship_cancel_soft_delete.sql`
+ * to HTTP status codes:
+ * - SQLSTATE 42501 / FORBIDDEN -> 403
+ * - NOT_FOUND -> 404
+ * - CONFLICT_PAST_START / CONFLICT_ALREADY_DELETED / CONFLICT_STATUS -> 409
+ * - VALIDATION_ERROR -> 400
+ */
+function mapRpcError(error: RpcErrorLike, action: "cancel" | "delete"): never {
+  const message = error.message ?? "";
+
+  if (message.includes("NOT_FOUND")) {
+    throw new AppError("Sesi bimbingan tidak ditemukan.", "NOT_FOUND", 404);
+  }
+  if (error.code === "42501" || message.includes("FORBIDDEN")) {
+    throw new AppError(
+      "Anda tidak memiliki izin untuk mengelola sesi bimbingan ini.",
+      "FORBIDDEN",
+      403,
+    );
+  }
+  if (message.includes("CONFLICT_PAST_START")) {
+    throw new AppError(
+      "Sesi bimbingan tidak dapat dibatalkan karena waktu mulai sudah terlewati.",
+      "CONFLICT_PAST_START",
+      409,
+    );
+  }
+  if (message.includes("CONFLICT_ALREADY_DELETED")) {
+    throw new AppError(
+      "Sesi bimbingan sudah dihapus sebelumnya.",
+      "CONFLICT_ALREADY_DELETED",
+      409,
+    );
+  }
+  if (message.includes("CONFLICT_STATUS")) {
+    throw new AppError(
+      action === "cancel"
+        ? "Sesi dengan status saat ini tidak dapat dibatalkan."
+        : "Hanya sesi berstatus dibatalkan atau ditolak yang dapat dihapus.",
+      "CONFLICT_STATUS",
+      409,
+    );
+  }
+  if (message.includes("VALIDATION_ERROR")) {
+    throw new AppError(
+      "Data permintaan sesi bimbingan tidak valid.",
+      "VALIDATION_ERROR",
+      400,
+    );
+  }
+
+  throw new AppError(
+    action === "cancel"
+      ? "Gagal membatalkan sesi bimbingan."
+      : "Gagal menghapus sesi bimbingan.",
+    "MENTORSHIP_ACTION_FAILED",
+    500,
+  );
+}
+
+export async function supabaseMentorshipDeps(): Promise<MentorshipActionDeps> {
+  const supabase = await createClient();
+
+  return {
+    async callCancelRpc(sessionId, reason) {
+      const { data, error } = await supabase.rpc("cancel_mentorship_session", {
+        p_session_id: sessionId,
+        p_reason: reason,
+      });
+
+      const row = Array.isArray(data) ? data[0] : data;
+      return {
+        data: row
+          ? {
+              id: String(row.id),
+              status: "cancelled" as const,
+              cancelledAt: String(row.cancelled_at),
+              cancelledBy: String(row.cancelled_by),
+              cancellationReason: row.cancellation_reason ?? null,
+            }
+          : null,
+        error,
+      };
+    },
+
+    async callSoftDeleteRpc(sessionId) {
+      const { data, error } = await supabase.rpc(
+        "soft_delete_mentorship_session",
+        {
+          p_session_id: sessionId,
+        },
+      );
+
+      const row = Array.isArray(data) ? data[0] : data;
+      return {
+        data: row
+          ? {
+              id: String(row.id),
+              status: row.status as MentorshipSessionStatus,
+              deletedAt: String(row.deleted_at),
+              deletedBy: String(row.deleted_by),
+            }
+          : null,
+        error,
+      };
+    },
+  };
+}
+
+export async function cancelMentorshipSession(
+  sessionId: string,
+  actor: CurrentUser,
+  options: { reason: string | null },
+  deps?: MentorshipActionDeps,
+): Promise<CancelMentorshipSessionResult> {
+  assertActorCanManageSession(actor);
+
+  const idError = validateSessionId(sessionId);
+  if (idError) {
+    throw new AppError(idError, "BAD_REQUEST", 400);
+  }
+
+  const resolvedDeps = deps ?? (await supabaseMentorshipDeps());
+  const { data, error } = await resolvedDeps.callCancelRpc(
+    sessionId.trim(),
+    options.reason,
+  );
+
+  if (error) {
+    mapRpcError(error, "cancel");
+  }
+
+  if (!data) {
+    throw new AppError(
+      "Sesi bimbingan tidak dapat dibatalkan.",
+      "CONFLICT_STATUS",
+      409,
+    );
+  }
+
+  return data;
+}
+
+export async function softDeleteMentorshipSession(
+  sessionId: string,
+  actor: CurrentUser,
+  deps?: MentorshipActionDeps,
+): Promise<SoftDeleteMentorshipSessionResult> {
+  assertActorCanManageSession(actor);
+
+  const idError = validateSessionId(sessionId);
+  if (idError) {
+    throw new AppError(idError, "BAD_REQUEST", 400);
+  }
+
+  const resolvedDeps = deps ?? (await supabaseMentorshipDeps());
+  const { data, error } = await resolvedDeps.callSoftDeleteRpc(sessionId.trim());
+
+  if (error) {
+    mapRpcError(error, "delete");
+  }
+
+  if (!data) {
+    throw new AppError(
+      "Sesi bimbingan tidak dapat dihapus.",
+      "CONFLICT_STATUS",
+      409,
+    );
+  }
+
+  return data;
 }

@@ -1,12 +1,10 @@
-export const MENTORSHIP_STATUSES = [
-  "pending",
-  "approved",
-  "rejected",
-  "completed",
-  "cancelled",
-] as const;
+import {
+  MENTORSHIP_SESSION_STATUSES,
+  type MentorshipSessionStatus,
+} from "./constants";
 
-export type MentorshipStatus = (typeof MENTORSHIP_STATUSES)[number];
+export const MENTORSHIP_STATUSES = MENTORSHIP_SESSION_STATUSES;
+export type MentorshipStatus = MentorshipSessionStatus;
 
 export type MentorAvailability = {
   dayOfWeek: number;
@@ -34,6 +32,26 @@ export type MentorshipSessionSummary = {
   status: MentorshipStatus;
   createdAt: string;
 };
+
+export interface MentorshipSessionParticipants {
+  jobseekerId: string;
+  mentorId: string;
+}
+
+export interface CancelMentorshipSessionResult {
+  id: string;
+  status: "cancelled";
+  cancelledAt: string;
+  cancelledBy: string;
+  cancellationReason: string | null;
+}
+
+export interface SoftDeleteMentorshipSessionResult {
+  id: string;
+  status: MentorshipSessionStatus;
+  deletedAt: string;
+  deletedBy: string;
+}
 
 function platformDateTimeKey(date: Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -80,14 +98,6 @@ export function sortMentorshipSessions(
     return right.createdAt.localeCompare(left.createdAt);
   });
 }
-
-export const MENTORSHIP_STATUS_LABELS: Record<MentorshipStatus, string> = {
-  pending: "Menunggu Persetujuan",
-  approved: "Disetujui",
-  rejected: "Ditolak",
-  completed: "Selesai",
-  cancelled: "Dibatalkan",
-};
 
 export const MENTORSHIP_DAY_LABELS = [
   "Minggu",
