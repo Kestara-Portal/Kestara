@@ -1,9 +1,26 @@
-import { AuthError, requireRole } from "@/features/auth/server";
+import { AuthError, getCurrentUser, requireRole } from "@/features/auth/server";
 import { mentorshipRequestSchema } from "@/features/mentorship/server";
-import { requestMentorshipSession } from "@/features/mentorship/server";
+import {
+  getMyMentorshipSessions,
+  requestMentorshipSession,
+} from "@/features/mentorship/server";
 import { jsonError, jsonOk } from "@/lib/http/responses";
 import { toRouteError } from "@/lib/http/route-error";
 import { zodFieldErrors } from "@/lib/validations/zod-helpers";
+
+export async function GET() {
+  const actor = await getCurrentUser();
+  if (!actor) {
+    return jsonError("UNAUTHENTICATED", "Anda harus masuk terlebih dahulu.", 401);
+  }
+
+  try {
+    const sessions = await getMyMentorshipSessions(actor);
+    return jsonOk({ sessions });
+  } catch (error) {
+    return toRouteError(error);
+  }
+}
 
 export async function POST(request: Request) {
   try {

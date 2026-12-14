@@ -7,6 +7,7 @@ import type {
   MentorAvailability,
   MentorshipSessionSummary,
 } from "./dto";
+import { sortMentorshipSessions } from "./dto";
 import type { MentorshipRequestInput } from "./validations";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
@@ -189,5 +190,11 @@ export async function getMyMentorshipSessions(
     );
   }
   const client = await createClient();
-  return createMentorshipDeps(client).listMySessions();
+  const sessions = await createMentorshipDeps(client).listMySessions();
+  const participatingSessions = sessions.filter((session) =>
+    actor.role === "jobseeker"
+      ? session.jobseekerId === actor.id
+      : session.mentorId === actor.id,
+  );
+  return sortMentorshipSessions(participatingSessions);
 }

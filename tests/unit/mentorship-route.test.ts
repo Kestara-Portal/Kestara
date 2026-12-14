@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requireRole: vi.fn(),
+  getCurrentUser: vi.fn(),
   requestSession: vi.fn(),
+  getMySessions: vi.fn(),
 }));
 
 vi.mock("@/features/auth/server", () => ({
   requireRole: mocks.requireRole,
+  getCurrentUser: mocks.getCurrentUser,
   AuthError: class AuthError extends Error {
     constructor(
       message: string,
@@ -23,10 +26,11 @@ vi.mock("@/features/mentorship/server", async () => {
   return {
     mentorshipRequestSchema,
     requestMentorshipSession: mocks.requestSession,
+    getMyMentorshipSessions: mocks.getMySessions,
   };
 });
 
-import { POST } from "@/app/api/mentorship/sessions/route";
+import { GET, POST } from "@/app/api/mentorship/sessions/route";
 
 const validPayload = {
   mentorId: "550e8400-e29b-41d4-a716-446655440000",
@@ -42,7 +46,27 @@ describe("POST /api/mentorship/sessions", () => {
       id: "jobseeker-1",
       role: "jobseeker",
     });
+    mocks.getCurrentUser.mockResolvedValue({
+      id: "jobseeker-1",
+      role: "jobseeker",
+    });
     mocks.requestSession.mockResolvedValue({ id: "session-1" });
+    mocks.getMySessions.mockResolvedValue([]);
+  });
+
+  it("requires authentication and returns the signed-in user's sessions", async () => {
+    mocks.getCurrentUser.mockResolvedValueOnce(null);
+    const unauthenticated = await GET();
+    expect(unauthenticated.status).toBe(401);
+    expect(mocks.getMySessions).not.toHaveBeenCalled();
+
+    const response = await GET();
+    expect(response.status).toBe(200);
+    expect(mocks.getMySessions).toHaveBeenCalledWith({
+      id: "jobseeker-1",
+      role: "jobseeker",
+    });
+    await expect(response.json()).resolves.toMatchObject({ data: { sessions: [] } });
   });
 
   it("rejects missing required fields with 400 before creating a session", async () => {
