@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormField, inputClasses, textareaClasses } from "@/components/ui/form-field";
 import { zodFieldErrors } from "@/lib/validations/zod-helpers";
 
-import { createTrainingMaterialAction, updateTrainingMaterialAction } from "../actions";
+import { createTrainingMaterialAction } from "../actions";
 import {
   LEARNING_BODY_MAX,
   LEARNING_MEDIA_URL_MAX,
@@ -16,6 +16,7 @@ import {
   LEARNING_SKILL_TAG_MAX,
   LEARNING_SUMMARY_MAX,
   trainingMaterialSchema,
+  trainingMaterialUpdateSchema,
 } from "../validations";
 import {
   LEARNING_CATEGORY_MAX,
@@ -48,6 +49,19 @@ const EMPTY: FormValues = {
   estimatedMinutes: "",
   isPublished: false,
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function parseFieldErrors(value: unknown): Record<string, string> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
 
 function initialValues(material?: LearningMaterialDetail): FormValues {
   if (!material) return EMPTY;
@@ -87,7 +101,8 @@ export function LearningMaterialForm({
     if (pending) return;
     setFeedback(null);
 
-    const parsed = trainingMaterialSchema.safeParse(values);
+    const schema = mode === "edit" ? trainingMaterialUpdateSchema : trainingMaterialSchema;
+    const parsed = schema.safeParse(values);
     if (!parsed.success) {
       setFieldErrors(zodFieldErrors(parsed.error));
       setFeedback("Periksa kembali isian materi Anda.");
@@ -96,11 +111,49 @@ export function LearningMaterialForm({
     setFieldErrors({});
     setPending(true);
 
-    const result =
-      mode === "edit" && material
-        ? await updateTrainingMaterialAction(material.id, parsed.data)
-        : await createTrainingMaterialAction(parsed.data);
+    let result: { ok: boolean; message: string; fieldErrors: Record<string, string> };
+    try {
+      if (mode === "edit" && material) {
+        const response = await fetch(`/api/admin/learning/${material.id}`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(parsed.data),
+        });
+        let responseBody: unknown = null;
+        try {
+          responseBody = await response.json();
+        } catch {
+          responseBody = null;
+        }
 
+        if (response.ok) {
+          result = {
+            ok: true,
+            message: "Perubahan materi berhasil disimpan.",
+            fieldErrors: {},
+          };
+        } else {
+          const error = isRecord(responseBody) && isRecord(responseBody.error)
+            ? responseBody.error
+            : {};
+          result = {
+            ok: false,
+            message:
+              typeof error.message === "string"
+                ? error.message
+                : "Perubahan materi belum dapat disimpan. Coba lagi.",
+            fieldErrors: parseFieldErrors(error.fieldErrors),
+          };
+        }
+      } else {
+        result = await createTrainingMaterialAction(parsed.data);
+      }
+    } catch (error) {
+      console.error("learning material form submit gagal:", error);
+      setPending(false);
+      setFeedback("Perubahan materi belum dapat disimpan. Periksa koneksi lalu coba lagi.");
+      return;
+    }
     setPending(false);
 
     if (!result.ok) {
@@ -196,9 +249,11 @@ export function LearningMaterialForm({
       <FormField
         id="contentBody"
         label="Isi materi"
-        required={!isVideo}
+        required={mode === "edit" || !isVideo}
         hint={
-          isVideo
+          mode === "edit"
+            ? `Teks materi wajib diisi minimal 20 karakter, maksimal ${LEARNING_BODY_MAX} karakter.`
+            : isVideo
             ? "Opsional untuk video: catatan atau poin ringkas."
             : `Teks materi, minimal 20 karakter, maksimal ${LEARNING_BODY_MAX} karakter.`
         }
@@ -218,8 +273,8 @@ export function LearningMaterialForm({
       <FormField
         id="mediaUrl"
         label="Tautan media"
-        required={isVideo}
-        hint={`Alamat https. Maksimal ${LEARNING_MEDIA_URL_MAX} karakter. YouTube dan Vimeo tampil sebagai video tersemat.`}
+        required={mode === "edit" || isVideo}
+        hint={`Alamat http:// atau https://. Maksimal ${LEARNING_MEDIA_URL_MAX} karakter. YouTube dan Vimeo tampil sebagai video tersemat.`}
         error={fieldErrors.mediaUrl}
       >
         <input

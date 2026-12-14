@@ -36,7 +36,7 @@ Public registration is for Jobseeker, Mentor, and Recruiter. Admin is provisione
 - **Read:** Jobseekers can read, watch, or access available training material.
 - **Update:** Admin can update text, material links, or learning-module progress status.
 - **Delete:** Admin can delete expired or irrelevant modules.
-- **Clarification required:** The supplied Update statement combines content maintenance and progress status. Confirm whether Admin updates module publication/progress metadata or an individual learner's progress. Do not implement an assumed interpretation.
+- **KP-92 interpretation:** Progress is tracked per user and material. Opening a published material changes the user's state to `in_progress`; the user can explicitly mark it `completed`; Admin can review and correct recorded user status. No percentage or score is calculated.
 
 ### FR-04 — Kelola Data Mitra Perusahaan
 

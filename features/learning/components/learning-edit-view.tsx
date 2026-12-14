@@ -9,8 +9,8 @@ import { AppShell } from "@/features/auth/server";
 import { getCurrentUser } from "@/features/auth/server";
 import { AppError } from "@/lib/utils/errors";
 
-import type { LearningMaterialDetail } from "../dto";
-import { getTrainingMaterialForAdmin } from "../service";
+import type { LearningMaterialDetail, LearningProgressRecord } from "../dto";
+import { getTrainingMaterialForAdmin, listLearningProgressForAdmin } from "../service";
 import { LearningEditClient } from "./learning-edit-client";
 
 export const metadata: Metadata = {
@@ -46,6 +46,8 @@ async function EditContent({ materialId }: { materialId: string }) {
 
   let material: LearningMaterialDetail | null = null;
   let loadError: string | null = null;
+  let progress: LearningProgressRecord[] | null = null;
+  let progressError: string | null = null;
   try {
     material = await getTrainingMaterialForAdmin(materialId);
   } catch (error) {
@@ -54,6 +56,16 @@ async function EditContent({ materialId }: { materialId: string }) {
     }
     loadError =
       error instanceof AppError ? error.message : "Materi gagal dimuat. Coba muat ulang halaman.";
+  }
+  if (material) {
+    try {
+      progress = await listLearningProgressForAdmin(material.id);
+    } catch (error) {
+      progressError =
+        error instanceof AppError
+          ? error.message
+          : "Daftar progres belajar gagal dimuat. Coba muat ulang halaman.";
+    }
   }
 
   return (
@@ -75,7 +87,11 @@ async function EditContent({ materialId }: { materialId: string }) {
           <Alert tone="error">{loadError}</Alert>
         ) : material ? (
           <div className="rounded-[14px] border border-line bg-white p-5 sm:p-6">
-            <LearningEditClient material={material} />
+            <LearningEditClient
+              material={material}
+              progress={progress}
+              progressError={progressError}
+            />
           </div>
         ) : null}
       </main>
