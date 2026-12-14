@@ -234,13 +234,15 @@ The labels E01–E08 and PBI references below are documentation identifiers only
 - **User story / requirement:** Pencari kerja dapat mengajukan permintaan jadwal bimbingan karir (sesi mentorship) kepada mentor.
 - **Acceptance criteria:** See `E07-C` in `acceptance-criteria.md`.
 - **Jira mapping:** Add the actual existing issue key after checking the Jira board.
+- **Implementation snapshot (KP-100, 2026-12-14):** Request form, `POST /api/mentorship/sessions`, migration, and participant dashboard reads are implemented on `feat/kp-100-mentorship-scheduling`. New sessions start as `pending`. This is a code snapshot, not a statement of Jira workflow status.
 
 #### E07-R — Read
 
 - **Actor:** Mentor dan Jobseeker
-- **User story / requirement:** Mentor dan pencari kerja dapat melihat daftar jadwal konsultasi serta membaca pesan di forum.
+- **User story / requirement:** Mentor dan pencari kerja dapat melihat jadwal sesi mentorship yang melibatkan mereka.
 - **Acceptance criteria:** See `E07-R` in `acceptance-criteria.md`.
 - **Jira mapping:** Add the actual existing issue key after checking the Jira board.
+- **Implementation snapshot (KP-100):** Participant session rows and participant display names appear on both dashboards and `/mentorship/sessions`. Mentorship-session messaging is not implemented.
 
 #### E07-U — Update
 
@@ -248,6 +250,7 @@ The labels E01–E08 and PBI references below are documentation identifiers only
 - **User story / requirement:** Mentor dapat memperbarui ketersediaan jadwal, mengubah status persetujuan sesi mentorship, atau menambah catatan.
 - **Acceptance criteria:** See `E07-U` in `acceptance-criteria.md`.
 - **Jira mapping:** Add the actual existing issue key after checking the Jira board.
+- **Implementation note:** The KP-100 migration permits Mentors to manage their own availability rows, but no availability-management UI or session approval/status-update workflow is included in KP-100.
 
 #### E07-D — Delete
 
@@ -255,6 +258,7 @@ The labels E01–E08 and PBI references below are documentation identifiers only
 - **User story / requirement:** Mentor atau pencari kerja dapat membatalkan atau menghapus jadwal sesi bimbingan yang telah direncanakan.
 - **Acceptance criteria:** See `E07-D` in `acceptance-criteria.md`.
 - **Jira mapping:** Add the actual existing issue key after checking the Jira board.
+- **Implementation note:** Session cancellation/deletion is not implemented by KP-100.
 
 
 ### E08 — Kelola Forum Diskusi Komunitas
@@ -320,7 +324,7 @@ Do not turn every code file into a PBI. Tasks and sub-tasks are implementation b
 3. E05-R: approve Blind Profile field allowlist, matching score formula, and identity reveal stage.
 4. E05-D: define whether a submitted application is cancelled, soft-deleted, or physically deleted; define document handling.
 5. E06-R/U: define question types, answer-key protection, scoring, retakes, and certificate rules.
-6. E07-R: clarify whether "messages in the forum" refers to mentorship-session messages or the separate community forum.
+6. E07-R: mentorship session reads are implemented by KP-100; keep mentorship messaging separate from community forum messaging and approve it as a separate requirement if needed.
 7. All Delete PBI: define soft deletion, deactivation, archival, and retention behavior per entity.
 
 ## 7. Jira Governance

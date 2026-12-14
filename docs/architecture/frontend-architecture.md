@@ -1,37 +1,39 @@
 # Kestara — Frontend Architecture
 
-> **Status:** Draft  
-> **Target:** Next.js App Router, React, TypeScript, Tailwind CSS  
-> **Note:** Verify actual folders, installed package versions, and framework conventions before implementation.
+> **Status:** Draft, reconciled with the current App Router and feature-module implementation
+> **Current stack:** Next.js 16 App Router, React, TypeScript, Tailwind CSS
+> **Note:** Check the installed package version and its local documentation before framework changes.
 
 ## 1. Responsibilities
 
 The frontend is the Presentation Layer. It renders pages and collects user input. It must not be the only enforcement point for security or business rules.
 
-## 2. Suggested Organization
+## 2. Current Organization
 
-This is a target organization, not an instruction to move existing files without audit.
+The repository currently follows this structure. Keep domain UI and business logic inside its owning feature; do not move files across boundaries without an explicit architecture decision.
 
 ```text
 app/
-  (public)/
-  (auth)/
-  (dashboard)/
   api/
+  mentorship/
+features/
+  <domain>/
+    index.ts     # client-safe public entry
+    server.ts    # server-only public entry
+    components/
 components/
   ui/
-  forms/
-  layout/
-  features/
+  brand/
+  marketing/
 lib/
   supabase/
-  validations/
-  services/
+  http/
+  client/
   utils/
 types/
 ```
 
-Use the existing repository structure if it already follows a coherent convention. Avoid large folder migrations without an approved task.
+Routes remain thin and delegate domain logic to `features/<domain>`. `components/` and `lib/` are domain-free. Cross-feature imports use only a feature's public entry.
 
 ## 3. Server and Client Components
 
@@ -62,7 +64,17 @@ Use the existing repository structure if it already follows a coherent conventio
 - Group routes by public/authenticated/dashboard context as appropriate.
 - Role-based navigation is a UX feature; server/database authorization is still mandatory.
 - Redirect unauthorized users safely without exposing whether sensitive records exist.
-- Do not create routes for unapproved features.
+- Role-aware navigation is UX only; page and API handlers must enforce access on the server.
+
+### Implemented mentorship routes (KP-100)
+
+| Route | Owner | Access |
+|---|---|---|
+| `/mentorship/request` | `features/mentorship` | Jobseeker; form displays active mentors and their weekly availability |
+| `/mentorship/sessions` | `features/mentorship` | Participating Jobseeker or Mentor |
+| `POST /api/mentorship/sessions` | `features/mentorship` | Authenticated Jobseeker; creates a `pending` request |
+
+The mentor directory and participant session reads use narrowly scoped Supabase RPCs. The booking RPC validates the schedule and active-slot conflict in the database; the browser is not an authorization boundary.
 
 ## 7. UI States
 

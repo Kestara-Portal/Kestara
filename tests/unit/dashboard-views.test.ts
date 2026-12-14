@@ -70,7 +70,11 @@ const adminOverview = {
 describe("role dashboard views", () => {
   it("renders the jobseeker overview with status labels and links", () => {
     const html = renderToStaticMarkup(
-      createElement(JobseekerOverviewView, { firstName: "Budi", overview: jobseekerOverview }),
+      createElement(JobseekerOverviewView, {
+        firstName: "Budi",
+        overview: jobseekerOverview,
+        mentorshipSessions: [],
+      }),
     );
 
     expect(html).toContain("Ringkasan lamaran");
@@ -110,6 +114,7 @@ describe("role dashboard views", () => {
     const html = renderToStaticMarkup(
       createElement(JobseekerOverviewView, {
         firstName: "Budi",
+        mentorshipSessions: [],
         overview: {
           ...jobseekerOverview,
           recentApplications: [],

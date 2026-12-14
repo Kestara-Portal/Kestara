@@ -1,6 +1,6 @@
 # Kestara — Row Level Security (RLS) Blueprint
 
-> **Status:** Draft policy matrix; E01 and KP-35 company/job policies are implemented locally, not applied remotely
+> **Status:** Draft policy matrix; E01, KP-35, and KP-100 policies are implemented locally, not applied remotely
 > **Target:** Supabase PostgreSQL  
 > **Purpose:** Define row-level access expectations before writing SQL policies.
 
@@ -56,8 +56,8 @@ Legend:
 | Assessment question bank | Attempt-safe projection only | TBD | TBD | CRUD |
 | Assessment answer keys | Deny | Deny | Deny | Controlled |
 | Assessment attempts/results | Own | Own if eligible | Own if eligible | Controlled |
-| Mentor availability | Read according to booking UX | Own CRUD | Deny unless approved | Controlled |
-| Mentorship sessions | Own as requester | Own as mentor | Deny | Controlled |
+| Mentor availability | Read active schedules | Read and manage own rows | Read active schedules | Read active schedules |
+| Mentorship sessions | Read own; create only through booking RPC | Read assigned sessions | Deny | Deny |
 | Mentorship messages | Own session participants | Own session participants | Deny | Controlled moderation only if approved |
 | Forum topics/posts | Authenticated read/create; own edit/delete | Same | Same | Moderation |
 | Admin audit logs | Deny | Deny | Deny | Controlled read; server-controlled insert |
@@ -122,11 +122,27 @@ This matrix is a starting proposal. Final permissions must match approved PBI ac
 
 ### Mentorship
 
-- Mentor manages their own availability.
-- Jobseeker creates and reads their own session requests.
-- Mentor reads/updates sessions assigned to them.
-- Both parties may cancel only under approved cancellation rules.
-- Messaging, if implemented, is limited to authorized session participants.
+Implemented locally by `supabase/migrations/20261214100000_kp100_mentorship_scheduling.sql`; this migration has not been applied to the remote project.
+
+#### `public.mentor_availabilities`
+
+- RLS is enabled. Active authenticated users may SELECT availability rows for the booking flow.
+- Only an active Mentor may INSERT, UPDATE, or DELETE rows where `mentor_id = auth.uid()`.
+- INSERT may set `mentor_id`; UPDATE grants only `day_of_week`, `start_time`, and `end_time`, so ownership cannot be changed.
+- `anon` has no grants. Active schedules contain availability data only, not private profile fields.
+- When a mentor has no configured rows, the booking RPC and mentor-list RPC use Monday-Friday, 09:00-17:00. Configured rows replace that default.
+
+#### `public.mentorship_sessions`
+
+- RLS is enabled. SELECT is limited to active users where `jobseeker_id = auth.uid()` or `mentor_id = auth.uid()`.
+- Authenticated clients have SELECT on approved columns only. There is no direct INSERT, UPDATE, or DELETE grant or policy.
+- An active Jobseeker creates a request only through `public.create_mentorship_session(...)`. The SECURITY DEFINER function derives the requester from `auth.uid()`, validates the active Mentor and availability, serializes booking attempts for the mentor/date, prevents an occupied `pending`/`approved` slot, and inserts with `pending`.
+- `public.list_active_mentors()` exposes only active mentor IDs, display names, and weekly availability to active authenticated callers.
+- `public.get_my_mentorship_sessions()` exposes only sessions in which the caller participates and the two participant display names.
+- All three functions use a fixed empty `search_path`, revoke execution from `PUBLIC` and `anon`, and grant execution only to `authenticated`.
+- Recruiters and non-participating Admins cannot read session rows through RLS or the participant RPC. Mentor approval/update and cancellation flows are not part of KP-100 and are not enabled by these grants.
+
+The database enforces one-hour whole-hour slots with a partial unique index on `(mentor_id, session_date, start_time)` for `pending`/`approved` sessions. New requests are `pending`; a direct user-supplied status is not accepted.
 
 ### Forum
 
@@ -184,11 +200,18 @@ Test with separate authenticated identities for all four roles, plus an unauthen
 | Candidate reads own assessment result | Allowed |
 | User reads another user's private Storage file | Denied |
 | Deactivated user performs protected mutation | Denied |
+| Jobseeker reads a non-participant mentorship session | Denied |
+| Mentor reads a session assigned to them | Allowed |
+| Jobseeker directly inserts or changes a session row | Denied; create RPC only |
+| Mentor changes another Mentor's availability | Denied |
+| Jobseeker books outside configured/default availability | Denied by booking RPC |
+| Two requests target the same active mentor slot | One succeeds; the other is rejected |
+| Recruiter reads mentorship session data | Denied |
 | Ordinary user reads admin audit log | Denied |
 
 ## 7. Implementation Gate
 
-Do not write production RLS SQL until:
+For future tables and workflows, do not write production RLS SQL until:
 - Final table names and ownership columns are approved.
 - Role source and helper functions are approved.
 - Company membership rules are approved.
@@ -197,6 +220,8 @@ Do not write production RLS SQL until:
 - Storage policies are designed.
 - Automated allow/deny tests are prepared.
 
+KP-100 is an implemented local exception to the draft gate above. It has not been applied remotely; remote migration still requires the project's normal approval and release process.
+
 ---
 
-**Status:** Draft access-control blueprint. It is not a claim that RLS is currently enabled or correctly configured in a live Supabase project.
+**Status:** Draft access-control blueprint. KP-100 RLS is present in the local migration only; this document does not claim that it has been applied to or verified on the live Supabase project.

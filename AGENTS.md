@@ -43,6 +43,7 @@ Enforced by `eslint.config.mjs` (no-restricted-imports) and `tests/unit/architec
 | `features/companies` | Company service and deps (membership, authorization), validation, admin company UI, register and edit forms |
 | `features/profile` | Profile, skills and portfolio service, DTOs, validation, storage paths, profile UI |
 | `features/dashboard` | Role overview aggregation, summary helpers, dashboard views, stat and status components |
+| `features/mentorship` | Mentor availability, mentorship scheduling and session views for jobseekers and mentors |
 | `features/admin` | Admin user actions, account status validation, provisioning, user management UI |
 
 ## Routes
@@ -52,6 +53,7 @@ Enforced by `eslint.config.mjs` (no-restricted-imports) and `tests/unit/architec
 | `/` | `app/page.tsx` plus `components/marketing/*` |
 | `/lowongan`, `/jobs/[id]`, `/jobs/new` | `features/vacancies` |
 | `/dashboard` | `features/dashboard` |
+| `/mentorship/request`, `/mentorship/sessions` | `features/mentorship` |
 | `/profile` | `features/profile` |
 | `/dashboard/jobseeker/applications`, `/recruiter/applications` | `features/applications` |
 | `/recruiter/applicants/[jobId]` | `features/blind-screening` |
@@ -61,6 +63,7 @@ Enforced by `eslint.config.mjs` (no-restricted-imports) and `tests/unit/architec
 | `/admin/companies` | `features/companies` |
 | `/auth/login`, `/auth/register`, `/auth/callback`, `/auth/logout` | `features/auth` |
 | `/api/applications/*`, `/api/recruiter/jobs/*` | `features/applications`, `features/blind-screening` |
+| `/api/mentorship/sessions` | `features/mentorship` |
 | `/api/jobs/*`, `/api/lowongan`, `/api/vacancies/*` | `features/vacancies` |
 | `/api/companies/*` | `features/companies` |
 | `/api/profile/*` | `features/profile` |

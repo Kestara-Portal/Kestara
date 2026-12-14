@@ -167,15 +167,19 @@ For every PBI:
 
 ### E07-C
 
-1. Given a Jobseeker selects an available Mentor slot and submits a request, when the request is valid, then a mentorship request is created with a pending/approved initial state as defined by the product owner.
-2. Given the selected slot is unavailable or conflicts with another booking, then the request is rejected.
-3. Given a user other than a Jobseeker attempts to create a request, then behavior follows the approved role rule.
+1. Given an authenticated Jobseeker supplies an active Mentor, a future date, an available whole-hour slot, and a 5-1000 character career-guidance topic, when the request is submitted, then the system creates a 60-minute mentorship session with `pending` status and it is visible to the Jobseeker and Mentor.
+2. Given the selected slot is outside the Mentor's configured availability, or outside the default Monday-Friday 09:00-17:00 availability when no custom schedule exists, then the request is rejected with a clear error.
+3. Given the selected Mentor slot is already occupied by a `pending` or `approved` session, then the request is rejected with a conflict response; concurrent requests cannot both occupy the slot.
+4. Given the Mentor, date, time, or topic is missing or invalid, then the API rejects the request with field-level validation feedback and creates no session.
+5. Given a user other than an authenticated Jobseeker attempts to create a request, then access is denied.
+
+**KP-100 implementation snapshot (2026-12-14):** These create criteria are implemented on `feat/kp-100-mentorship-scheduling`. The local migration has not been applied to the remote Supabase project.
 
 ### E07-R
 
 1. Given a Jobseeker or Mentor is a participant in a session, when they open mentorship schedules, then they can see the sessions they are authorized to access.
-2. Given a non-participant attempts to read a private session or its messages, then access is denied.
-3. Clarify whether the referenced messages belong to mentorship sessions or the separate community forum before finalizing this PBI.
+2. Given a non-participant attempts to read a private session, then access is denied. Mentorship messages are not implemented.
+3. KP-100 shows participant sessions, topic, schedule, counterpart display name, and status on both dashboards and `/mentorship/sessions`. Mentorship messaging is not implemented.
 
 ### E07-U
 

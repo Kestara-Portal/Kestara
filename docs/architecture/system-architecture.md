@@ -17,7 +17,7 @@ Laporan membahas penggunaan database relasional (PostgreSQL atau MySQL). Tim kem
 
 **Penting:** Three-Tier Architecture berasal dari arah arsitektur laporan. Supabase merupakan pilihan implementasi tim, bukan klaim bahwa laporan secara eksplisit menyebut Supabase.
 
-Pada snapshot repository yang sebelumnya diperiksa, implementasi masih menggunakan MySQL, Prisma, dan NextAuth. Project Supabase belum dibuat dan migrasi belum selesai. Dokumen ini menjelaskan arsitektur target, bukan kondisi yang sudah berjalan.
+Snapshot repository 2026-12-14 sudah memiliki Supabase clients, SQL migrations lokal, feature modules, dan App Router endpoints. Kode serta dependency Prisma/NextAuth legacy masih ada. Database Supabase remote belum dimigrasikan. Dokumen ini membedakan implementasi lokal dari arsitektur target.
 
 ## 2. Diagram Konseptual
 
@@ -64,6 +64,7 @@ Presentation Layer menangani antarmuka dan interaksi pengguna, antara lain:
 - Dashboard sesuai role.
 - Form pengelolaan profil, skill, dan portofolio.
 - Halaman lowongan, lamaran, pembelajaran, mentorship, dan komunitas.
+- KP-100 mentorship booking page at `/mentorship/request`; participant session page at `/mentorship/sessions`.
 - State UI: loading, empty, success, dan error.
 - Responsivitas dan aksesibilitas.
 
@@ -92,6 +93,7 @@ Application Layer mengelola use case, aturan bisnis, validasi, dan otorisasi.
 - Memvalidasi input dan perubahan data.
 - Memastikan pengguna hanya melakukan tindakan sesuai role dan kepemilikannya.
 - Mengelola proses lowongan, lamaran, asesmen, mentorship, dan forum.
+- KP-100 booking endpoint: `POST /api/mentorship/sessions`, implemented in the mentorship feature module.
 - Menyediakan endpoint server atau server actions sesuai kebutuhan.
 - Menangani error dan mengembalikan response yang aman.
 - Mencatat tindakan administratif yang perlu diaudit.
@@ -123,7 +125,7 @@ PostgreSQL menjadi database relasional utama untuk data aplikasi, relasi antaren
 
 Supabase Auth menjadi sistem autentikasi target. Identitas/kredensial dikelola oleh `auth.users`.
 
-Tabel profil aplikasi seperti `public.users` direncanakan terhubung dengan `auth.users` menggunakan UUID. Password tidak disimpan dalam tabel profil aplikasi.
+Tabel profil aplikasi `public.users` terhubung dengan `auth.users` menggunakan UUID. KP-100 memakai tabel profil/role ini dan tidak menambahkan tabel `profiles` terpisah. Password tidak disimpan dalam tabel profil aplikasi.
 
 Role aplikasi yang disepakati:
 - `jobseeker`
@@ -236,12 +238,12 @@ Jangan menghapus Prisma, NextAuth, atau konfigurasi lama sebelum seluruh pemakai
 |---|---|---|
 | Frontend | Next.js, React, TypeScript | Dipertahankan dan dikembangkan |
 | Styling | Tailwind CSS | Magenta design system |
-| Database | MySQL | Supabase PostgreSQL |
-| ORM/data access | Prisma | SQL migrations + Supabase JS |
-| Authentication | NextAuth | Supabase Auth |
-| File storage | Belum dikonfirmasi sebagai implementasi Supabase | Supabase Storage |
-| Authorization | Perlu audit menyeluruh | Server authorization + RLS |
-| Migration | Belum dilakukan | Full migration bertahap dan teruji |
+| Database | Supabase PostgreSQL migrations exist locally; legacy MySQL/Prisma also remains | Continue staged migration; remote not yet migrated |
+| ORM/data access | Supabase JS and SQL migrations for new modules; Prisma remains in legacy code | Remove legacy only after replacement and regression checks |
+| Authentication | Supabase Auth integration is implemented; NextAuth remains in legacy code | Continue staged migration to Supabase Auth |
+| File storage | Supabase Storage integration/policies exist for implemented profile features | Keep private files protected and test policies |
+| Authorization | Server role guards and local table RLS policies, including KP-100 participant/session policies | Continue role-by-role review and database integration tests |
+| Migration | Local migrations include E01, KP-35, learning, forum, and KP-100 | Apply to remote only through the approved release process |
 
 ## 11. Rencana Migrasi Arsitektur
 

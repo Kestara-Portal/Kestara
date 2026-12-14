@@ -133,3 +133,12 @@ Playwright/Cypress E2E is not adopted yet. Add it only with team approval and a 
 - `npm run test:rls`: **PASS — 55/55 checks** on the same isolated local project.
 - `node --check scripts/profile-jobs-check.mjs` and `node --check scripts/db-rls-check.mjs`: **PASS**.
 - The migration upgrade path preserved legacy jobs without assigning companies or memberships. OPEN-008 remains unresolved for legacy-job assignment and existing-job behavior after membership revocation. Jira acceptance criteria and visual viewport QA were not verified.
+
+### KP-100 mentorship scheduling verification snapshot (2026-12-14)
+
+- `npm run typecheck`: **PASS**.
+- `npm run lint`: **PASS**.
+- `npm run test`: **PASS, 46 test files / 367 tests**.
+- `npm run build`: **PASS**.
+- Unit tests cover required request fields, hourly date/time validation, outside-availability and occupied-slot error mapping, and the API's `pending` response.
+- The KP-100 migration was not applied to a local or remote Supabase database for this snapshot. Database RLS/RPC behavior therefore still requires verification on an isolated Supabase instance before remote release.

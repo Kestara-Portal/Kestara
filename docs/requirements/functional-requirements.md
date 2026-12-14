@@ -65,10 +65,11 @@ Public registration is for Jobseeker, Mentor, and Recruiter. Admin is provisione
 ### FR-07 — Kelola Jadwal & Sesi Mentorship
 
 - **Create:** Jobseekers can request a career-guidance/mentorship schedule from a Mentor.
-- **Read:** Mentor and Jobseeker can view consultation schedules and read messages in the forum/session.
+- **Read:** Mentor and Jobseeker can view session schedules in which they participate.
 - **Update:** Mentor can update availability, session approval status, or notes.
 - **Delete:** Mentor or Jobseeker can cancel or delete a planned mentorship session.
-- **Clarification required:** Confirm whether "pesan di forum" means mentorship-session messages or the separate community forum.
+- **KP-100 implementation snapshot (2026-12-14):** Create and participant-read flows are implemented on `feat/kp-100-mentorship-scheduling`. Requests start as `pending`; availability, active-slot conflict, and participant authorization are enforced by the database migration and RPCs. Session approval/update, cancellation, rescheduling, notes, and messaging remain unimplemented.
+- **Clarification required:** Mentorship-session messaging is separate from the community forum and requires its own approved scope.
 
 ### FR-08 — Kelola Forum Diskusi Komunitas
 
