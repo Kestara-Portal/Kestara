@@ -8,10 +8,24 @@ export const MENTORSHIP_STATUSES = [
 
 export type MentorshipStatus = (typeof MENTORSHIP_STATUSES)[number];
 
+export const MENTOR_UPDATABLE_SESSION_STATUSES = [
+  "approved",
+  "rejected",
+  "completed",
+] as const;
+
+export type MentorUpdatableSessionStatus =
+  (typeof MENTOR_UPDATABLE_SESSION_STATUSES)[number];
+
 export type MentorAvailability = {
   dayOfWeek: number;
   startTime: string;
   endTime: string;
+};
+
+export type MentorAvailabilitySchedule = {
+  slots: MentorAvailability[];
+  usesDefaultAvailability: boolean;
 };
 
 export type ActiveMentor = {
@@ -32,8 +46,80 @@ export type MentorshipSessionSummary = {
   durationMinutes: number;
   topic: string;
   status: MentorshipStatus;
+  mentorNotes?: string | null;
   createdAt: string;
+  updatedAt?: string;
 };
+
+export type MentorshipSessionUpdateResult = {
+  id: string;
+  status: MentorshipStatus;
+  mentorNotes: string | null;
+  updatedAt: string;
+};
+
+export const MENTORSHIP_ALLOWED_TRANSITIONS: Record<
+  MentorshipStatus,
+  readonly MentorUpdatableSessionStatus[]
+> = {
+  pending: ["approved", "rejected"],
+  approved: ["completed"],
+  rejected: [],
+  completed: [],
+  cancelled: [],
+};
+
+export function canMentorTransitionStatus(
+  currentStatus: MentorshipStatus,
+  nextStatus: MentorUpdatableSessionStatus,
+): boolean {
+  return MENTORSHIP_ALLOWED_TRANSITIONS[currentStatus].includes(nextStatus);
+}
+
+export function canMentorEditNotes(status: MentorshipStatus): boolean {
+  return status === "approved" || status === "completed";
+}
+
+export function timeStringToMinutes(value: string): number {
+  const [hourStr, minuteStr] = value.slice(0, 5).split(":");
+  return Number(hourStr) * 60 + Number(minuteStr);
+}
+
+export function doTimeIntervalsOverlap(
+  leftStartMinutes: number,
+  leftEndMinutes: number,
+  rightStartMinutes: number,
+  rightEndMinutes: number,
+): boolean {
+  return leftStartMinutes < rightEndMinutes && leftEndMinutes > rightStartMinutes;
+}
+
+export function findMentorshipScheduleConflict(
+  target: Pick<
+    MentorshipSessionSummary,
+    "id" | "mentorId" | "sessionDate" | "startTime" | "durationMinutes"
+  >,
+  existingSessions: ReadonlyArray<
+    Pick<
+      MentorshipSessionSummary,
+      "id" | "mentorId" | "sessionDate" | "startTime" | "durationMinutes" | "status"
+    >
+  >,
+): boolean {
+  const targetStart = timeStringToMinutes(target.startTime);
+  const targetEnd = targetStart + target.durationMinutes;
+
+  return existingSessions.some((session) => {
+    if (session.id === target.id) return false;
+    if (session.mentorId !== target.mentorId) return false;
+    if (session.sessionDate !== target.sessionDate) return false;
+    if (session.status !== "approved") return false;
+
+    const existingStart = timeStringToMinutes(session.startTime);
+    const existingEnd = existingStart + session.durationMinutes;
+    return doTimeIntervalsOverlap(existingStart, existingEnd, targetStart, targetEnd);
+  });
+}
 
 function platformDateTimeKey(date: Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {

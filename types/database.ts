@@ -189,6 +189,7 @@ export interface MentorshipSessionRow {
   duration_minutes: number;
   topic: string;
   status: MentorshipStatus;
+  mentor_notes?: string | null;
   created_at: string;
   updated_at: string;
 }
