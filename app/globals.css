@@ -1,8 +1,20 @@
 @import "tailwindcss";
 
+/*
+ * Kestara is a light-only design: there is no dark stylesheet, so the palette
+ * must not flip with the OS `prefers-color-scheme` setting. Doing that painted
+ * near-white text on the white cards and made form text unreadable.
+ */
 :root {
+  color-scheme: light;
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0f172a;
+  --color-brand: #a21caf;
+  --color-brand-hover: #86198f;
+  --color-brand-dark: #701a75;
+  --color-brand-soft: #fae8ff;
+  --color-brand-soft-strong: #f5d0fe;
+  --color-danger: #dc2626;
 }
 
 @theme inline {
@@ -10,17 +22,44 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Kestara — Magenta brand tokens (primary #A21CAF) */
+  --color-brand: #a21caf;
+  --color-brand-hover: #86198f;
+  --color-brand-dark: #701a75;
+  --color-brand-soft: #fae8ff;
+  --color-brand-soft-strong: #f5d0fe;
+  --color-danger: #dc2626;
+  --color-success: #16794a;
+  --color-line: #e9e4eb;
+  --color-control-border: #8a8290;
+  --color-muted: #5f5868;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/*
+ * Tailwind's preflight resets `button` to the default arrow cursor. Restore the
+ * pointer on real controls once, in the base layer, so every control in the app
+ * shows it without each component repeating the class (R-39).
+ */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
