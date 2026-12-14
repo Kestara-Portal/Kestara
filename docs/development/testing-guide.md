@@ -142,3 +142,13 @@ Playwright/Cypress E2E is not adopted yet. Add it only with team approval and a 
 - `npm run build`: **PASS**.
 - Unit tests cover required request fields, hourly date/time validation, outside-availability and occupied-slot error mapping, and the API's `pending` response.
 - The KP-100 migration was not applied to a local or remote Supabase database for this snapshot. Database RLS/RPC behavior therefore still requires verification on an isolated Supabase instance before remote release.
+
+### KP-104 mentorship schedule and forum read snapshot (2026-12-14)
+
+- Unit coverage verifies participant filtering for Jobseeker and Mentor reads, nearest-upcoming-first ordering in `Asia/Jakarta`, the session GET authentication envelope, forum preview mapping, recent-discussion GET authentication/limit, and the rendered latest message/author/thread link.
+- Forum preview queries use the existing authenticated Supabase session, published-content RLS, and `forum_author_names`; the full published thread remains available through the existing forum reader.
+- KP-104 adds no database migration. The existing KP-100 migration and forum migrations have not been applied to the remote Supabase project.
+- `npm run typecheck`: **PASS**.
+- `npm run lint`: **PASS**.
+- `npm run test`: **PASS, 46 test files / 374 tests**.
+- `npm run build`: **PASS**.

@@ -1,6 +1,6 @@
 # Kestara — Database ERD (Conceptual Blueprint)
 
-> **Status:** Draft conceptual ERD; includes local implementation through KP-100 mentorship scheduling
+> **Status:** Draft conceptual ERD; includes local implementation through KP-100 mentorship scheduling and KP-104 forum reads
 > **Target database:** Supabase PostgreSQL  
 > **Important:** Validate this conceptual model against the original academic proposal/ERD before implementation. Table names and relationships marked as proposed are design recommendations, not confirmed existing tables.
 
@@ -63,7 +63,7 @@ erDiagram
 
 `AUTH_USERS` represents Supabase's managed `auth.users` relation; it is not a table the application should create or manage manually.
 
-The `JOBSEEKERS`, `MENTORS`, and `RECRUITERS` boxes are optional conceptual extensions, not implemented tables. KP-100 resolves Mentor and Jobseeker roles in `public.users`; both mentorship foreign keys point to `public.users.id`.
+The `JOBSEEKERS`, `MENTORS`, and `RECRUITERS` boxes are optional conceptual extensions, not implemented tables. KP-100 resolves Mentor and Jobseeker roles in `public.users`; both mentorship foreign keys point to `public.users.id`. KP-104 shows published forum discussions alongside mentorship schedules, but adds no relation between a forum topic and a mentorship session.
 
 ## 3. Proposed Entity Inventory
 
@@ -115,8 +115,8 @@ The `JOBSEEKERS`, `MENTORS`, and `RECRUITERS` boxes are optional conceptual exte
 | `public.mentor_availabilities` | Mentor weekly availability slots; defaults are used when no custom rows exist | Implemented locally, KP-100 |
 | `public.mentorship_sessions` | Jobseeker request, scheduled date/time, topic, and lifecycle status | Implemented locally, KP-100 |
 | `public.mentorship_messages` | Session-related messages, only if the approved requirement needs them | Optional proposal |
-| `public.forum_topics` | Community discussion topics | Proposed |
-| `public.forum_posts` | Posts and replies | Proposed |
+| `public.forum_topics` | Community discussion topics | Implemented locally, KP-119 |
+| `public.forum_posts` | Opening posts and replies, including edit timestamps | Implemented locally, KP-119 / KP-124 / KP-128 |
 
 ### Administration
 

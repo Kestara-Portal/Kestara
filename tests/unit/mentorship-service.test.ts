@@ -1,6 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createMentorshipDeps } from "@/features/mentorship/server";
+const { createClientMock } = vi.hoisted(() => ({ createClientMock: vi.fn() }));
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
+
+import {
+  createMentorshipDeps,
+  getMyMentorshipSessions,
+} from "@/features/mentorship/server";
+import { sortMentorshipSessions } from "@/features/mentorship";
 import { AppError } from "@/lib/utils/errors";
 
 const request = {
@@ -16,6 +24,10 @@ function createDeps(result: { data: unknown; error: { code?: string; message: st
   return { deps: createMentorshipDeps(client), rpc };
 }
 
+beforeEach(() => {
+  createClientMock.mockReset();
+});
+
 describe("mentorship request service adapter", () => {
   it("rejects a slot outside mentor availability with a clear client error", async () => {
     const { deps } = createDeps({
@@ -26,6 +38,104 @@ describe("mentorship request service adapter", () => {
     await expect(deps.requestSession(request)).rejects.toMatchObject({
       code: "MENTORSHIP_OUTSIDE_AVAILABILITY",
       status: 400,
+    });
+  });
+
+  describe("participant mentorship session reads", () => {
+    const rows = [
+      {
+        id: "jobseeker-session",
+        jobseeker_id: "jobseeker-1",
+        jobseeker_name: "Pencari Kerja",
+        mentor_id: "mentor-1",
+        mentor_name: "Mentor",
+        session_date: "2099-01-10",
+        start_time: "09:00:00",
+        duration_minutes: 60,
+        topic: "Persiapan karir",
+        status: "pending",
+        created_at: "2098-12-01T00:00:00Z",
+      },
+      {
+        id: "mentor-session",
+        jobseeker_id: "jobseeker-2",
+        jobseeker_name: "Pencari Kerja Lain",
+        mentor_id: "mentor-1",
+        mentor_name: "Mentor",
+        session_date: "2099-01-11",
+        start_time: "10:00:00",
+        duration_minutes: 60,
+        topic: "Persiapan karir",
+        status: "approved",
+        created_at: "2098-12-02T00:00:00Z",
+      },
+      {
+        id: "unrelated-session",
+        jobseeker_id: "jobseeker-3",
+        jobseeker_name: "Pengguna Lain",
+        mentor_id: "mentor-2",
+        mentor_name: "Mentor Lain",
+        session_date: "2099-01-12",
+        start_time: "11:00:00",
+        duration_minutes: 60,
+        topic: "Persiapan karir",
+        status: "pending",
+        created_at: "2098-12-03T00:00:00Z",
+      },
+    ];
+
+    it("returns only sessions in which a Jobseeker or Mentor participates", async () => {
+      const rpc = vi.fn().mockResolvedValue({ data: rows, error: null });
+      createClientMock.mockResolvedValue({ rpc });
+
+      const jobseekerSessions = await getMyMentorshipSessions({
+        id: "jobseeker-1",
+        role: "jobseeker",
+      });
+      const mentorSessions = await getMyMentorshipSessions({
+        id: "mentor-1",
+        role: "mentor",
+      });
+
+      expect(jobseekerSessions.map((session) => session.id)).toEqual(["jobseeker-session"]);
+      expect(mentorSessions.map((session) => session.id)).toEqual([
+        "jobseeker-session",
+        "mentor-session",
+      ]);
+      expect(rpc).toHaveBeenCalledWith("get_my_mentorship_sessions");
+    });
+
+    it("orders the nearest upcoming sessions first, then past sessions newest-first", () => {
+      const makeSession = (id: string, sessionDate: string, startTime: string) => ({
+        id,
+        jobseekerId: "jobseeker-1",
+        jobseekerName: "Pencari Kerja",
+        mentorId: "mentor-1",
+        mentorName: "Mentor",
+        sessionDate,
+        startTime,
+        durationMinutes: 60,
+        topic: "Persiapan karir",
+        status: "pending" as const,
+        createdAt: "2026-12-01T00:00:00Z",
+      });
+
+      const ordered = sortMentorshipSessions(
+        [
+          makeSession("past-yesterday", "2026-12-13", "09:00:00"),
+          makeSession("upcoming-tomorrow", "2026-12-15", "09:00:00"),
+          makeSession("past-today", "2026-12-14", "11:00:00"),
+          makeSession("upcoming-today", "2026-12-14", "13:00:00"),
+        ],
+        new Date("2026-12-14T05:00:00Z"),
+      );
+
+      expect(ordered.map((session) => session.id)).toEqual([
+        "upcoming-today",
+        "upcoming-tomorrow",
+        "past-today",
+        "past-yesterday",
+      ]);
     });
   });
 

@@ -46,7 +46,8 @@ These may be considered later, but an AI agent must not implement them based on 
 - Learning content structure and progress definition: TBD.
 - Assessment question types, scoring, retakes, and certificate rules: TBD.
 - KP-100 defines mentorship availability defaults (weekdays 09:00-17:00), one-hour whole-hour slots, active-slot conflict prevention, and the `pending` initial status.
-- Mentorship approval/update, cancellation, rescheduling, timezone display, messaging, and retention details: TBD.
+- KP-104 provides participant-only mentorship schedule reads, upcoming-first ordering, and previews of recent published community forum discussions beside the schedules. No forum topic is linked to an individual session.
+- Mentorship approval/update, cancellation, rescheduling, timezone display rules beyond the current `Asia/Jakarta` ordering/display convention, private session messaging, and retention details: TBD.
 - Forum moderation and deletion/retention behavior: TBD.
 - Account retention and permanent deletion policy: TBD.
 

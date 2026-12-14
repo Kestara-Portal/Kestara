@@ -44,6 +44,7 @@ Enforced by `eslint.config.mjs` (no-restricted-imports) and `tests/unit/architec
 | `features/profile` | Profile, skills and portfolio service, DTOs, validation, storage paths, profile UI |
 | `features/dashboard` | Role overview aggregation, summary helpers, dashboard views, stat and status components |
 | `features/mentorship` | Mentor availability, mentorship scheduling and session views for jobseekers and mentors |
+| `features/forum` | Published community topics and posts, forum reads, author display names, and discussion previews |
 | `features/admin` | Admin user actions, account status validation, provisioning, user management UI |
 
 ## Routes
@@ -54,6 +55,7 @@ Enforced by `eslint.config.mjs` (no-restricted-imports) and `tests/unit/architec
 | `/lowongan`, `/jobs/[id]`, `/jobs/new` | `features/vacancies` |
 | `/dashboard` | `features/dashboard` |
 | `/mentorship/request`, `/mentorship/sessions` | `features/mentorship` |
+| `/komunitas`, `/komunitas/[id]` | `features/forum` |
 | `/profile` | `features/profile` |
 | `/dashboard/jobseeker/applications`, `/recruiter/applications` | `features/applications` |
 | `/recruiter/applicants/[jobId]` | `features/blind-screening` |
@@ -64,6 +66,7 @@ Enforced by `eslint.config.mjs` (no-restricted-imports) and `tests/unit/architec
 | `/auth/login`, `/auth/register`, `/auth/callback`, `/auth/logout` | `features/auth` |
 | `/api/applications/*`, `/api/recruiter/jobs/*` | `features/applications`, `features/blind-screening` |
 | `/api/mentorship/sessions` | `features/mentorship` |
+| `/api/forum/topics/*`, `/api/forum/discussions/recent` | `features/forum` |
 | `/api/jobs/*`, `/api/lowongan`, `/api/vacancies/*` | `features/vacancies` |
 | `/api/companies/*` | `features/companies` |
 | `/api/profile/*` | `features/profile` |

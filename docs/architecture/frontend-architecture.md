@@ -66,15 +66,18 @@ Routes remain thin and delegate domain logic to `features/<domain>`. `components
 - Redirect unauthorized users safely without exposing whether sensitive records exist.
 - Role-aware navigation is UX only; page and API handlers must enforce access on the server.
 
-### Implemented mentorship routes (KP-100)
+### Implemented mentorship and forum-read routes (KP-100 / KP-104)
 
 | Route | Owner | Access |
 |---|---|---|
 | `/mentorship/request` | `features/mentorship` | Jobseeker; form displays active mentors and their weekly availability |
-| `/mentorship/sessions` | `features/mentorship` | Participating Jobseeker or Mentor |
+| `/mentorship/sessions` | `features/mentorship` | Participating Jobseeker or Mentor; upcoming sessions first and latest forum discussion previews |
+| `GET /api/mentorship/sessions` | `features/mentorship` | Authenticated Jobseeker or Mentor; only sessions involving the current user, upcoming first |
 | `POST /api/mentorship/sessions` | `features/mentorship` | Authenticated Jobseeker; creates a `pending` request |
+| `GET /api/forum/discussions/recent` | `features/forum` | Authenticated users; latest published post previews and topic metadata |
+| `GET /api/forum/topics/[id]` | `features/forum` | Authenticated users; published topic and replies |
 
-The mentor directory and participant session reads use narrowly scoped Supabase RPCs. The booking RPC validates the schedule and active-slot conflict in the database; the browser is not an authorization boundary.
+Session reads use a participant-scoped Supabase RPC and are sorted with upcoming appointments first in the platform display timezone (`Asia/Jakarta`). Forum previews use the existing published-content RLS and author-name RPC, and link to the existing thread reader. They are community discussions shown alongside schedules, not messages linked to an individual mentorship session.
 
 ## 7. UI States
 

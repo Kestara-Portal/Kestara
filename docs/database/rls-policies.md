@@ -1,6 +1,6 @@
 # Kestara — Row Level Security (RLS) Blueprint
 
-> **Status:** Draft policy matrix; E01, KP-35, and KP-100 policies are implemented locally, not applied remotely
+> **Status:** Draft policy matrix; E01, KP-35, KP-100, and forum read policies are implemented locally, not applied remotely
 > **Target:** Supabase PostgreSQL  
 > **Purpose:** Define row-level access expectations before writing SQL policies.
 
@@ -58,8 +58,8 @@ Legend:
 | Assessment attempts/results | Own | Own if eligible | Own if eligible | Controlled |
 | Mentor availability | Read active schedules | Read and manage own rows | Read active schedules | Read active schedules |
 | Mentorship sessions | Read own; create only through booking RPC | Read assigned sessions | Deny | Deny |
-| Mentorship messages | Own session participants | Own session participants | Deny | Controlled moderation only if approved |
-| Forum topics/posts | Authenticated read/create; own edit/delete | Same | Same | Moderation |
+| Mentorship messages | Not implemented | Not implemented | Deny | Not implemented |
+| Forum topics/posts | Read published; create; edit own published post | Same | Same | Read published; moderation workflow not implemented |
 | Admin audit logs | Deny | Deny | Deny | Controlled read; server-controlled insert |
 
 This matrix is a starting proposal. Final permissions must match approved PBI acceptance criteria and privacy requirements.
@@ -146,6 +146,9 @@ The database enforces one-hour whole-hour slots with a partial unique index on `
 
 ### Forum
 
+- Forum topic/post reads use the caller's authenticated session. RLS only exposes published content whose parent topic is published.
+- `GET /api/forum/discussions/recent` returns bounded previews from the same RLS-protected rows; `forum_author_names` exposes only display names for published forum authors.
+- KP-104 adds no table, grant, policy, or session-to-topic relation. The preview is shared community content shown next to mentorship schedules.
 - Authenticated users may read content according to forum visibility.
 - Authors may edit the body of their own published posts (opening post or reply); the database stamps `edited_at` through a trigger.
 - Title, category, status and ownership stay closed to authors, so moderation remains with admin. There is no delete path yet.
@@ -220,8 +223,8 @@ For future tables and workflows, do not write production RLS SQL until:
 - Storage policies are designed.
 - Automated allow/deny tests are prepared.
 
-KP-100 is an implemented local exception to the draft gate above. It has not been applied remotely; remote migration still requires the project's normal approval and release process.
+KP-100 mentorship and the existing forum policies are implemented locally as exceptions to the draft gate above. They have not been applied remotely; remote migration still requires the project's normal approval and release process.
 
 ---
 
-**Status:** Draft access-control blueprint. KP-100 RLS is present in the local migration only; this document does not claim that it has been applied to or verified on the live Supabase project.
+**Status:** Draft access-control blueprint. KP-100 and forum RLS are present in local migrations only; this document does not claim that they have been applied to or verified on the live Supabase project.

@@ -39,16 +39,19 @@ One module = one Epic. Each CRUD operation (Create, Read, Update, Delete) is a s
 - Target backend: Supabase PostgreSQL, Auth, Storage, RLS.
 - Supabase status: project created and confirmed by Project Owner (ref `yzactdxbzzuskdfituzx`). Local migrations include KP-100 mentorship scheduling; remote migrations have **not** been applied.
 - Migration strategy: full migration. Do not remove legacy stack until replacement and regression tests pass.
-- Current implementation facts: E01 foundation, KP-35 company/job authorization, KP-84/KP-88 learning materials, KP-100 mentorship scheduling, and forum features have local migrations and feature modules. DB/RLS integration tests require an isolated Supabase instance.
+- Current implementation facts: E01 foundation, KP-35 company/job authorization, KP-84/KP-88 learning materials, KP-100 mentorship scheduling, forum features, and KP-104 schedule/forum reads have local code. DB/RLS integration tests require an isolated Supabase instance.
 
-## Feature Boundaries and KP-100
+## Feature Boundaries and KP-100 / KP-104
 
 - Dependency direction: `app -> features -> components/lib`. Feature client-safe exports are in `features/<domain>/index.ts`; server operations are exposed through `features/<domain>/server.ts`.
 - Mentorship owner: `features/mentorship/`.
 - Booking API: `POST /api/mentorship/sessions`, Jobseeker only.
+- Session API: `GET /api/mentorship/sessions`, participant-only for Jobseekers and Mentors; upcoming sessions are ordered first in `Asia/Jakarta`.
 - Pages: `/mentorship/request` for Jobseekers and `/mentorship/sessions` for Jobseekers and Mentors.
 - New requests are `pending` and visible to both participants on their dashboards. Availability defaults to weekdays 09:00-17:00 when a Mentor has no custom schedule; session slots are one hour.
-- KP-100 does not implement mentor approval/status updates, cancellation, rescheduling, notes, or messaging.
+- Forum owner: `features/forum/`. KP-104 uses `GET /api/forum/discussions/recent` for published message previews and links to `/komunitas/[id]`; existing forum RLS and `forum_author_names` remain the data boundary.
+- Forum discussions appear alongside the mentorship schedule, not linked to individual sessions. No database migration or `forum_topic_id` was added.
+- KP-100/KP-104 do not implement mentorship approval/status updates, cancellation, rescheduling, notes, or private session messaging.
 
 ## Design
 

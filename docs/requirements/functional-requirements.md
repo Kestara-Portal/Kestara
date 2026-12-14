@@ -68,7 +68,7 @@ Public registration is for Jobseeker, Mentor, and Recruiter. Admin is provisione
 - **Read:** Mentor and Jobseeker can view session schedules in which they participate.
 - **Update:** Mentor can update availability, session approval status, or notes.
 - **Delete:** Mentor or Jobseeker can cancel or delete a planned mentorship session.
-- **KP-100 implementation snapshot (2026-12-14):** Create and participant-read flows are implemented on `feat/kp-100-mentorship-scheduling`. Requests start as `pending`; availability, active-slot conflict, and participant authorization are enforced by the database migration and RPCs. Session approval/update, cancellation, rescheduling, notes, and messaging remain unimplemented.
+- **Implementation snapshot (2026-12-14):** KP-100 implements request creation and participant reads; KP-104 adds the participant-only GET endpoint, nearest-upcoming-first ordering, and latest published forum-message previews on both dashboards and `/mentorship/sessions`. Requests start as `pending`; availability, active-slot conflict, and participant authorization are enforced by the database migration and RPCs. Forum topics are displayed alongside, not linked to, individual sessions. Session approval/update, cancellation, rescheduling, notes, and private mentorship messaging remain unimplemented.
 - **Clarification required:** Mentorship-session messaging is separate from the community forum and requires its own approved scope.
 
 ### FR-08 — Kelola Forum Diskusi Komunitas
@@ -77,6 +77,7 @@ Public registration is for Jobseeker, Mentor, and Recruiter. Admin is provisione
 - **Read:** Users can read conversations, discussion topics, and replies.
 - **Update:** Users can edit posts they created.
 - **Delete:** Admin or the post author can delete inappropriate posts.
+- **Implementation snapshot (KP-104):** Published topic previews with the latest published post are available to authenticated users through `GET /api/forum/discussions/recent`; the existing `/komunitas/[id]` reader displays the complete thread.
 
 ## 3. Cross-Module Requirements
 
