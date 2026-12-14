@@ -80,11 +80,11 @@ Jangan menggabungkan seluruh operasi CRUD menjadi satu PBI. Status, assignee, sp
 
 Keputusan proyek yang sudah disepakati:
 
-- Skills Matrix berlaku untuk Jobseeker, Mentor, dan Recruiter.
-- Portfolio berlaku untuk Jobseeker, Mentor, dan Recruiter.
+- Skills Matrix berlaku untuk Jobseeker, Mentor, dan Recruiter; implementasi profil/skills ada di feature profile.
+- Portfolio berlaku untuk Jobseeker, Mentor, dan Recruiter; implementasi profil/portfolio ada di feature profile.
 - Admin tidak diwajibkan memiliki Skills Matrix atau Portfolio profesional.
 
-Rancangan data bersama seperti `user_skills` dan `portfolio_items` merupakan usulan implementasi agar data ketiga role tidak diduplikasi. Detail field, validasi, visibilitas, dan relasinya harus ditetapkan dalam database blueprint yang ditinjau sebelum implementasi.
+Data bersama `public.user_skills` dan `public.portfolio_items` sudah memiliki migrasi lokal dan pembatasan RLS. Lihat database schema untuk field dan visibilitas aktual; remote migrations belum diterapkan.
 
 ## 6. Prinsip Produk
 
@@ -115,20 +115,17 @@ Warna utama yang disepakati:
 
 ## 8. Arah Teknologi
 
-### Kondisi repository pada snapshot yang pernah diaudit
-
-Snapshot repository yang dibagikan sebelumnya menunjukkan teknologi berikut:
+### Kondisi repository (snapshot 2026-12-14)
 
 - Next.js 16.4.5
 - React 19.3.0
 - TypeScript 5.x
 - Tailwind CSS 4.x
-- NextAuth 4.24.15
-- Prisma 5.22.0
-- MySQL
-- Model Prisma awal yang masih minimal
+- Supabase SSR/JS and PostgreSQL migrations for active feature work
+- Prisma 5.22.0 and NextAuth 4.24.15 remain in legacy code/dependencies
+- MySQL remains represented in the legacy Prisma model
 
-Kondisi ini adalah catatan snapshot audit, bukan jaminan kondisi branch lokal saat ini. Periksa source code dan `package.json` terbaru sebelum mengambil keputusan implementasi.
+The branch has active Supabase Auth and PostgreSQL feature implementations alongside legacy authentication/data access. Remote Supabase migrations have not been applied.
 
 ### Target teknologi yang dipilih tim
 
@@ -142,7 +139,11 @@ Kondisi ini adalah catatan snapshot audit, bukan jaminan kondisi branch lokal sa
 
 **Pembedaan penting:** laporan/proposal menetapkan arah Three-Tier Architecture dan database relasional. Supabase adalah pilihan implementasi yang disepakati tim; jangan menyatakan bahwa laporan secara eksplisit menyebut Supabase jika tidak tertulis demikian.
 
-Supabase project belum dibuat pada saat keputusan ini dicatat. Migrasi dari MySQL/Prisma/NextAuth masih merupakan pekerjaan yang direncanakan, bukan fitur yang sudah selesai.
+The Supabase project exists. Migration from MySQL/Prisma/NextAuth is still in progress; do not describe the migration as complete or remove legacy code before replacement and regression tests pass.
+
+### KP-100 mentorship scheduling snapshot (2026-12-14)
+
+The feature branch implements `features/mentorship/`, `POST /api/mentorship/sessions`, `/mentorship/request`, and `/mentorship/sessions`. Requests are stored with `pending` status and shown to both session participants. Local migration `20261214100000_kp100_mentorship_scheduling.sql` adds the session and availability tables and RLS/RPC rules. The migration is not applied remotely. Approval/update, cancellation, rescheduling, notes, and messaging are outside KP-100.
 
 ## 9. Batasan dan Keputusan yang Belum Final
 

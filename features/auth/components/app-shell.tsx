@@ -21,21 +21,30 @@ type SidebarItem = {
 };
 
 function getSidebarItems(role: CurrentUser["role"]): SidebarItem[] {
-  const items: SidebarItem[] = [
-    { href: "/dashboard", label: "Beranda" },
-    { href: "/profile", label: "Edit Profil" },
-    { href: "/lowongan", label: "Lowongan Pekerjaan" },
-  ];
+  const items: SidebarItem[] = [{ href: "/dashboard", label: "Beranda" }];
 
   if (role === "jobseeker") {
     items.push(
+      { href: "/mentorship/request", label: "Ajukan Bimbingan" },
+      { href: "/profile", label: "Edit Profil" },
+      { href: "/lowongan", label: "Lowongan Pekerjaan" },
       { href: "/learning", label: "Materi Belajar" },
       { href: "/dashboard/jobseeker/applications", label: "Lamaran Saya" },
     );
   }
 
+  if (role === "mentor") {
+    items.push(
+      { href: "/mentorship/sessions", label: "Permintaan Mentorship" },
+      { href: "/profile", label: "Edit Profil" },
+      { href: "/lowongan", label: "Lowongan Pekerjaan" },
+    );
+  }
+
   if (role === "recruiter") {
     items.push(
+      { href: "/profile", label: "Edit Profil" },
+      { href: "/lowongan", label: "Lowongan Pekerjaan" },
       { href: "/jobs/new", label: "Buat Lowongan" },
       { href: "/dashboard/company/register", label: "Daftarkan Perusahaan" },
       { href: "/recruiter/applications", label: "Kelola Lamaran" },
@@ -44,6 +53,8 @@ function getSidebarItems(role: CurrentUser["role"]): SidebarItem[] {
 
   if (role === "admin") {
     items.push(
+      { href: "/profile", label: "Edit Profil" },
+      { href: "/lowongan", label: "Lowongan Pekerjaan" },
       { href: "/admin/users", label: "Kelola Pengguna" },
       { href: "/admin/companies", label: "Kelola Perusahaan" },
       { href: "/admin/learning", label: "Kelola Materi" },
@@ -53,7 +64,6 @@ function getSidebarItems(role: CurrentUser["role"]): SidebarItem[] {
   items.push(
     { label: "Asesmen Karier" },
     { href: "/komunitas", label: "Komunitas" },
-    { label: "Mentorship" },
   );
 
   return items;
@@ -74,8 +84,8 @@ function NavigationLink({
       aria-current={active ? "page" : undefined}
       className={
         active
-          ? "block rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          : "block rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-brand/10 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          ? "flex min-h-11 items-center rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          : "flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-brand/10 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       }
     >
       {children}
@@ -248,8 +258,8 @@ export function AppShell({ user, title, activePath, children }: AppShellProps) {
                 aria-current={active ? "page" : undefined}
                 className={
                   active
-                    ? "rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-white"
-                    : "rounded-xl px-3 py-2 text-xs font-medium text-slate-600 hover:bg-brand/10 hover:text-brand"
+                    ? "inline-flex min-h-11 items-center rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-white"
+                    : "inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-xs font-medium text-slate-600 hover:bg-brand/10 hover:text-brand"
                 }
               >
                 {item.label}

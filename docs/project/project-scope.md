@@ -20,7 +20,7 @@ The system supports four application roles: Jobseeker, Mentor, Recruiter, and Ad
 
 Skills Matrix and Portfolio apply to Jobseeker, Mentor, and Recruiter.
 
-The selected target backend platform is Supabase (PostgreSQL, Auth, Storage, and RLS). The migration strategy is full migration from the previous MySQL/Prisma/NextAuth implementation. Supabase has not yet been created according to the latest status provided by the owner.
+The selected backend platform is Supabase (PostgreSQL, Auth, Storage, and RLS), and the project exists. Local migrations and feature code cover E01, KP-35, learning, forum, and KP-100 mentorship scheduling. The migration strategy is full migration from the previous MySQL/Prisma/NextAuth implementation; legacy code remains and remote migrations have not been applied.
 
 ## 2. Out of Scope Until Approved
 
@@ -45,7 +45,8 @@ These may be considered later, but an AI agent must not implement them based on 
 - Company verification and recruiter-company membership: TBD.
 - Learning content structure and progress definition: TBD.
 - Assessment question types, scoring, retakes, and certificate rules: TBD.
-- Mentorship scheduling, timezone, rescheduling, and messaging details: TBD.
+- KP-100 defines mentorship availability defaults (weekdays 09:00-17:00), one-hour whole-hour slots, active-slot conflict prevention, and the `pending` initial status.
+- Mentorship approval/update, cancellation, rescheduling, timezone display, messaging, and retention details: TBD.
 - Forum moderation and deletion/retention behavior: TBD.
 - Account retention and permanent deletion policy: TBD.
 

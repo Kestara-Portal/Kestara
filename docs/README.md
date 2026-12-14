@@ -85,7 +85,7 @@ Dokumentasi ini menjadi knowledge base produk dan teknis untuk tim Kestara serta
 1. Product name: Kestara.
 2. Architecture style: Three-Tier Architecture (Presentation, Application, Data).
 3. Target backend: Supabase PostgreSQL, Auth, Storage, and RLS.
-4. Supabase project created and confirmed by the Project Owner (ref `yzactdxbzzuskdfituzx`); E01 foundation implemented locally, remote migrations not yet applied.
+4. Supabase project created and confirmed by the Project Owner (ref `yzactdxbzzuskdfituzx`); local migrations include E01, KP-35, learning, forum, and KP-100 mentorship scheduling. Remote migrations have not been applied.
 5. Migration strategy: full migration from legacy MySQL/Prisma/NextAuth.
 6. Roles: Jobseeker, Mentor, Recruiter, Admin. Public registration excludes Admin.
 7. Skills Matrix and Portfolio apply to Jobseeker, Mentor, and Recruiter.

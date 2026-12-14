@@ -18,6 +18,8 @@ import {
   type RecruiterOverview,
 } from "../service";
 import { AppError } from "@/lib/utils/errors";
+import { getMyMentorshipSessions } from "@/features/mentorship/server";
+import { MentorshipSessionsPanel, type MentorshipSessionSummary } from "@/features/mentorship";
 
 export const metadata = {
   title: "Beranda",
@@ -60,16 +62,24 @@ async function DashboardContent() {
  * so a render error would escape it. Fetch first, decide after.
  */
 type OverviewResult =
-  | { kind: "jobseeker"; overview: JobseekerOverview }
+  | {
+      kind: "jobseeker";
+      overview: JobseekerOverview;
+      mentorshipSessions: MentorshipSessionSummary[];
+    }
   | { kind: "recruiter"; overview: RecruiterOverview }
   | { kind: "admin"; overview: AdminOverview }
-  | { kind: "mentor" }
+  | { kind: "mentor"; mentorshipSessions: MentorshipSessionSummary[] }
   | { kind: "error"; message: string };
 
 async function loadOverview(user: CurrentUser): Promise<OverviewResult> {
   try {
     if (user.role === "jobseeker") {
-      return { kind: "jobseeker", overview: await getJobseekerOverview(user) };
+      const [overview, mentorshipSessions] = await Promise.all([
+        getJobseekerOverview(user),
+        getMyMentorshipSessions(user),
+      ]);
+      return { kind: "jobseeker", overview, mentorshipSessions };
     }
 
     if (user.role === "recruiter") {
@@ -80,7 +90,10 @@ async function loadOverview(user: CurrentUser): Promise<OverviewResult> {
       return { kind: "admin", overview: await getAdminOverview() };
     }
 
-    return { kind: "mentor" };
+    return {
+      kind: "mentor",
+      mentorshipSessions: await getMyMentorshipSessions(user),
+    };
   } catch (error) {
     return {
       kind: "error",
@@ -114,6 +127,7 @@ async function RoleOverview({ user }: { user: CurrentUser }) {
       <JobseekerOverviewView
         firstName={user.fullName.trim().split(/\s+/)[0] || user.fullName}
         overview={result.overview}
+        mentorshipSessions={result.mentorshipSessions}
       />
     );
   }
@@ -126,16 +140,11 @@ async function RoleOverview({ user }: { user: CurrentUser }) {
     return <AdminOverviewView overview={result.overview} />;
   }
 
-  // Mentor has no operational overview yet. Saying so is honest; showing a
-  // jobseeker or admin view here would misreport the account's capabilities.
   return (
     <div className="space-y-4">
       <header>
         <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Beranda Mentor</h1>
-        <p className="mt-1 text-sm text-muted">
-          Ringkasan operasional untuk peran Mentor belum tersedia. Profil kompetensi dan portofolio
-          tetap dapat dikelola sekarang.
-        </p>
+        <p className="mt-1 text-sm text-muted">Kelola permintaan bimbingan karir yang masuk.</p>
       </header>
       <div className="flex flex-wrap gap-3">
         <CtaLink href="/profile">Kelola profil</CtaLink>
@@ -143,6 +152,7 @@ async function RoleOverview({ user }: { user: CurrentUser }) {
           Lihat lowongan
         </CtaLink>
       </div>
+      <MentorshipSessionsPanel sessions={result.mentorshipSessions} viewerRole="mentor" />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # Kestara — Database ERD (Conceptual Blueprint)
 
-> **Status:** Draft conceptual ERD; E01, E02 job creation, and the minimal KP-35 company-membership schema are implemented locally
+> **Status:** Draft conceptual ERD; includes local implementation through KP-100 mentorship scheduling
 > **Target database:** Supabase PostgreSQL  
 > **Important:** Validate this conceptual model against the original academic proposal/ERD before implementation. Table names and relationships marked as proposed are design recommendations, not confirmed existing tables.
 
@@ -49,7 +49,7 @@ erDiagram
     ASSESSMENT_ATTEMPTS ||--o{ ASSESSMENT_ANSWERS : records
     ASSESSMENT_QUESTIONS ||--o{ ASSESSMENT_ANSWERS : answered
 
-    USERS ||--o{ MENTOR_AVAILABILITY : sets
+    USERS ||--o{ MENTOR_AVAILABILITIES : sets
     USERS ||--o{ MENTORSHIP_SESSIONS : jobseeker
     USERS ||--o{ MENTORSHIP_SESSIONS : mentor
 
@@ -62,6 +62,8 @@ erDiagram
 ```
 
 `AUTH_USERS` represents Supabase's managed `auth.users` relation; it is not a table the application should create or manage manually.
+
+The `JOBSEEKERS`, `MENTORS`, and `RECRUITERS` boxes are optional conceptual extensions, not implemented tables. KP-100 resolves Mentor and Jobseeker roles in `public.users`; both mentorship foreign keys point to `public.users.id`.
 
 ## 3. Proposed Entity Inventory
 
@@ -110,8 +112,8 @@ erDiagram
 
 | Entity | Purpose | Status |
 |---|---|---|
-| `public.mentor_availability` | Mentor availability slots | Proposed |
-| `public.mentorship_sessions` | Mentorship requests and scheduled sessions | Proposed |
+| `public.mentor_availabilities` | Mentor weekly availability slots; defaults are used when no custom rows exist | Implemented locally, KP-100 |
+| `public.mentorship_sessions` | Jobseeker request, scheduled date/time, topic, and lifecycle status | Implemented locally, KP-100 |
 | `public.mentorship_messages` | Session-related messages, only if the approved requirement needs them | Optional proposal |
 | `public.forum_topics` | Community discussion topics | Proposed |
 | `public.forum_posts` | Posts and replies | Proposed |
@@ -185,7 +187,7 @@ A user may own many portfolio items. Default file visibility should be private u
 9. Learning progress belongs to one user and one learning module.
 10. Assessment attempts belong to one user and one assessment.
 11. Assessment answers belong to an attempt and a question.
-12. Mentorship sessions must identify both the requesting Jobseeker and assigned Mentor.
+12. KP-100 mentorship sessions reference both the requesting Jobseeker and assigned Mentor through `public.users`; sessions start as `pending` and active slots cannot overlap because booking is restricted to whole-hour, 60-minute slots.
 13. Forum posts must identify their author and topic; replies may reference a parent post.
 14. Audit records must identify the actor and action; do not cascade-delete audit history without an approved retention rule.
 
@@ -216,7 +218,8 @@ The field allowlist, matching score formula, and identity-reveal stage are not d
 - Define application status lifecycle and cancellation rules.
 - Define whether learning content has modules, lessons, attachments, or external links.
 - Define assessment question types, answer-key protection, scoring, and certificate requirements.
-- Define mentorship availability, booking conflicts, rescheduling, and messaging requirements.
+- KP-100 defines weekly availability, the weekday default (09:00-17:00), one-hour booking slots, and active-slot conflict prevention.
+- Define session approval/update, cancellation, rescheduling, messaging, timezone display, and retention requirements separately.
 - Define forum moderation and reply structure.
 - Define retention, export, and hard-deletion rules.
 - Define blind-profile fields and identity reveal authorization.

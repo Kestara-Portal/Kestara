@@ -1,13 +1,13 @@
 # Kestara — Database Schema Blueprint
 
-> **Status:** Draft / Proposed (E01 partially implemented locally)
+> **Status:** Draft blueprint reconciled against implemented local migrations through KP-100
 > **Target:** Supabase PostgreSQL
 > **Scope:** Initial entity inventory and schema conventions for all eight modules
-> **Implementation status:** Supabase project confirmed by Project Owner. E01 and the KP-35 subset of E02 (jobs, company memberships, RLS, and create RPC) are implemented as local SQL migrations in `supabase/migrations/`. Remote migrations have **not** been applied. Other E02 operations and modules E03–E08 remain proposed.
+> **Implementation status (2026-12-14):** E01, the KP-35 subset of E02, KP-84/KP-88 learning content, KP-100 mentorship scheduling, and the forum work through KP-128 have local migrations in `supabase/migrations/`. Remote migrations have **not** been applied. Other requirements may remain proposed; see their feature and migration status before implementation.
 
 ## 1. How to Read This Blueprint
 
-This document is a design proposal, not a record of existing database tables.
+This document combines the proposed data model with implementation notes. Sections marked implemented describe local repository migrations, not a claim that those migrations have been applied to the remote Supabase project.
 
 - **Confirmed project requirement** means the need was explicitly described in the Kestara PBI supplied by the owner.
 - **Design proposal** means a suggested table, field, relationship, or constraint to support that requirement.
@@ -242,15 +242,41 @@ Question types, scoring rules, attempt limits, retakes, certificate issuance, an
 
 ## 8. Mentorship Tables
 
-Support PBI-07.
+### KP-100 implementation status
 
-| Proposed table | Purpose |
-|---|---|
-| `public.mentor_availability` | Mentor's available time slots |
-| `public.mentorship_sessions` | Request, approval, schedule, and session state |
-| `public.mentorship_messages` | Optional messages tied to a session, if confirmed by requirements |
+The local migration `supabase/migrations/20261214100000_kp100_mentorship_scheduling.sql` implements mentorship request creation and participant reads. The migration is not applied remotely. The application uses `public.users` as the profile table linked to `auth.users`; there is no `public.profiles` table.
 
-A session should reference the Jobseeker requester and Mentor. Define timezone handling, slot conflict prevention, cancellation, rescheduling, and message retention before implementation.
+### `public.mentor_availabilities` — implemented locally
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | `gen_random_uuid()` |
+| `mentor_id` | UUID FK -> `public.users.id` | `ON DELETE CASCADE`; the row owner must have the Mentor role |
+| `day_of_week` | SMALLINT | PostgreSQL convention: 0=Sunday through 6=Saturday |
+| `start_time`, `end_time` | TIME | `start_time < end_time` |
+| `created_at`, `updated_at` | TIMESTAMPTZ | `updated_at` is maintained by `set_updated_at` |
+
+`(mentor_id, day_of_week, start_time)` is unique and an index supports mentor/day availability lookup. Mentors can read and manage their own rows. Active authenticated users can read availability for the booking flow. If a mentor has no availability rows, the application and booking RPC use the default Monday-Friday schedule, 09:00-17:00. Any custom rows replace the default schedule.
+
+### `public.mentorship_sessions` — implemented locally
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | `gen_random_uuid()` |
+| `jobseeker_id` | UUID FK -> `public.users.id` | Requesting Jobseeker |
+| `mentor_id` | UUID FK -> `public.users.id` | Assigned active Mentor |
+| `session_date` | DATE | Requested session date |
+| `start_time` | TIME | Whole-hour start; KP-100 sessions are 60 minutes |
+| `duration_minutes` | SMALLINT | Default and constraint: `60` |
+| `topic` | TEXT | Trimmed length 5-1000 characters |
+| `status` | TEXT | Default `pending`; check: `pending`, `approved`, `rejected`, `completed`, `cancelled` |
+| `created_at`, `updated_at` | TIMESTAMPTZ | `updated_at` is maintained by `set_updated_at` |
+
+The requester and mentor must differ. Foreign keys reference `public.users.id` (which is the application's profile/role record), not a separate profile table. Indexes support per-participant dashboard queries. A partial unique index on `(mentor_id, session_date, start_time)` for `pending` and `approved` sessions prevents an active slot from being booked twice. A transaction-scoped advisory lock serializes booking attempts for the same mentor and date.
+
+`public.create_mentorship_session(uuid, date, time, text)` is the only client-authorized creation path. It verifies the caller is an active Jobseeker, the selected mentor is active, the date/time is valid and within configured or default availability, and the active slot is not occupied. It creates the request with `pending` status. `public.list_active_mentors()` returns active mentor names and availability for the booking form. `public.get_my_mentorship_sessions()` returns session details and participant display names only to a participating Jobseeker or Mentor.
+
+Session approval/update, cancellation, rescheduling, notes, messaging, and retention rules are not implemented by KP-100 and remain separate requirements.
 
 ## 9. Community Forum Tables
 
@@ -287,7 +313,7 @@ Potential values are examples only and must be approved per module:
 | Job | `draft`, `published`, `closed` |
 | Application | `submitted`, `screening`, `interview`, `accepted`, `rejected`, `cancelled` |
 | Learning module | `draft`, `published`, `archived` |
-| Mentorship session | `requested`, `approved`, `rejected`, `cancelled`, `completed` |
+| Mentorship session | Implemented KP-100 values: `pending`, `approved`, `rejected`, `completed`, `cancelled`; new requests start as `pending` |
 | Forum content | `published`, `hidden`, `removed` |
 
 Do not reuse one generic status field or lifecycle across unrelated entities.
@@ -306,8 +332,10 @@ Final indexes must be based on query patterns, but review these candidates:
 - `public.applications(applicant_id, created_at)`
 - `public.learning_progress(user_id, learning_module_id)` with a uniqueness rule if one progress row per user/module is intended
 - `public.assessment_attempts(user_id, assessment_id)`
-- `public.mentorship_sessions(mentor_id, scheduled_start)`
-- `public.mentorship_sessions(jobseeker_id, scheduled_start)`
+- `public.mentor_availabilities(mentor_id, day_of_week, start_time)` unique lookup
+- `public.mentorship_sessions(mentor_id, session_date, start_time)` partial unique for `pending`/`approved`
+- `public.mentorship_sessions(jobseeker_id, created_at DESC)` dashboard lookup
+- `public.mentorship_sessions(mentor_id, created_at DESC)` dashboard lookup
 - `public.forum_posts(topic_id, created_at)`
 
 The unique constraint on `company_memberships(company_id, user_id)` also provides the lookup index for that pair. Indexes do not replace RLS.
@@ -338,11 +366,12 @@ Do not add broad `ON DELETE CASCADE` rules that could silently erase important h
 - [ ] Approve Blind Profile field allowlist.
 - [ ] Approve learning progress model.
 - [ ] Approve assessment question/answer security.
-- [ ] Approve mentorship booking and messaging model.
+- [x] Record KP-100 booking rules: one-hour whole-hour slots, weekday default availability, active-slot conflict prevention, and `pending` initial status.
+- [ ] Approve mentorship update/cancellation, rescheduling, messaging, and retention rules.
 - [ ] Approve forum moderation and deletion model.
 - [ ] Approve audit and account retention policy.
 - [ ] Approve naming, constraints, indexes, and migration order.
 
 ---
 
-**Status:** Draft. This document is a proposed data dictionary. It must be reconciled with the original Kestara proposal/ERD and approved before SQL migrations are generated.
+**Status:** Draft. This data dictionary includes local implementation facts through KP-100 and proposed future entities. Reconcile remaining proposals with the original Kestara ERD and obtain approval before implementing additional database behavior.

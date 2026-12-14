@@ -160,6 +160,39 @@ export interface JobApplicationRow {
 
 export type ApplicationRow = JobApplicationRow;
 
+export const MENTORSHIP_STATUSES = [
+  "pending",
+  "approved",
+  "rejected",
+  "completed",
+  "cancelled",
+] as const;
+
+export type MentorshipStatus = (typeof MENTORSHIP_STATUSES)[number];
+
+export interface MentorAvailabilityRow {
+  id: string;
+  mentor_id: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MentorshipSessionRow {
+  id: string;
+  jobseeker_id: string;
+  mentor_id: string;
+  session_date: string;
+  start_time: string;
+  duration_minutes: number;
+  topic: string;
+  status: MentorshipStatus;
+  created_at: string;
+  updated_at: string;
+}
+
 export type {
   BlindApplicantProfile,
   BlindPortfolioItem,

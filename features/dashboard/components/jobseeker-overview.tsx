@@ -4,6 +4,7 @@ import { CtaLink } from "@/components/ui/cta-link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDate } from "../summary";
 import type { JobseekerOverview } from "../service";
+import { MentorshipSessionsPanel, type MentorshipSessionSummary } from "@/features/mentorship";
 
 import { ApplicationStatusBadge } from "./status-badge";
 import { Panel, Stat, StatRow } from "./stat";
@@ -21,9 +22,11 @@ const quietLink =
 export function JobseekerOverviewView({
   firstName,
   overview,
+  mentorshipSessions,
 }: {
   firstName: string;
   overview: JobseekerOverview;
+  mentorshipSessions: MentorshipSessionSummary[];
 }) {
   const { counts, recentApplications, completeness, latestVacancies } = overview;
   const profileIncomplete = completeness.missing.length > 0;
@@ -53,6 +56,8 @@ export function JobseekerOverviewView({
           hint="Wawancara, uji kompetensi, atau diterima"
         />
       </StatRow>
+
+      <MentorshipSessionsPanel sessions={mentorshipSessions} viewerRole="jobseeker" />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-white px-4 py-3">
         <div className="min-w-0">
