@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getCurrentUserMock, getForumTopicsMock, getForumThreadMock } = vi.hoisted(() => ({
+const {
+  getCurrentUserMock,
+  getForumTopicsMock,
+  getForumThreadMock,
+  getRecentForumDiscussionsMock,
+} = vi.hoisted(() => ({
   getCurrentUserMock: vi.fn(),
   getForumTopicsMock: vi.fn(),
   getForumThreadMock: vi.fn(),
+  getRecentForumDiscussionsMock: vi.fn(),
 }));
 
 vi.mock("@/features/auth/server", () => ({ getCurrentUser: getCurrentUserMock }));
@@ -11,10 +17,12 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/features/forum/read-service", () => ({
   getForumTopics: getForumTopicsMock,
   getForumThread: getForumThreadMock,
+  getRecentForumDiscussions: getRecentForumDiscussionsMock,
 }));
 
 import { GET as readTopic } from "@/app/api/forum/topics/[id]/route";
 import { GET as listTopics } from "@/app/api/forum/topics/route";
+import { GET as listRecentDiscussions } from "@/app/api/forum/discussions/recent/route";
 import { parsePositiveInt } from "@/features/forum";
 import { AppError } from "@/lib/utils/errors";
 
@@ -34,6 +42,35 @@ beforeEach(() => {
   getCurrentUserMock.mockReset();
   getForumTopicsMock.mockReset();
   getForumThreadMock.mockReset();
+  getRecentForumDiscussionsMock.mockReset();
+});
+
+describe("GET /api/forum/discussions/recent", () => {
+  it("requires authentication", async () => {
+    getCurrentUserMock.mockResolvedValue(null);
+
+    const response = await listRecentDiscussions(
+      new Request("http://localhost/api/forum/discussions/recent"),
+    );
+
+    expect(response.status).toBe(401);
+    expect(getRecentForumDiscussionsMock).not.toHaveBeenCalled();
+  });
+
+  it("returns recent discussion previews with a bounded limit", async () => {
+    getCurrentUserMock.mockResolvedValue({ id: "u1", role: "mentor" });
+    getRecentForumDiscussionsMock.mockResolvedValue([{ topic: { id: TOPIC_ID } }]);
+
+    const response = await listRecentDiscussions(
+      new Request("http://localhost/api/forum/discussions/recent?limit=999"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(getRecentForumDiscussionsMock).toHaveBeenCalledWith(5);
+    await expect(response.json()).resolves.toMatchObject({
+      data: [{ topic: { id: TOPIC_ID } }],
+    });
+  });
 });
 
 describe("parsePositiveInt", () => {

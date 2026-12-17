@@ -242,7 +242,7 @@ The labels E01–E08 and PBI references below are documentation identifiers only
 - **User story / requirement:** Mentor dan pencari kerja dapat melihat jadwal sesi mentorship yang melibatkan mereka.
 - **Acceptance criteria:** See `E07-R` in `acceptance-criteria.md`.
 - **Jira mapping:** Add the actual existing issue key after checking the Jira board.
-- **Implementation snapshot (KP-100):** Participant session rows and participant display names appear on both dashboards and `/mentorship/sessions`. Mentorship-session messaging is not implemented.
+- **Implementation snapshot (KP-104, 2026-12-14):** `GET /api/mentorship/sessions` returns only the caller's participant sessions, ordered with upcoming appointments first. Both dashboards and `/mentorship/sessions` show the schedule and a preview of recent published forum messages with a link to the full thread. Forum discussions are not attached to individual sessions; private mentorship messaging is not implemented.
 
 #### E07-U — Update
 
@@ -324,7 +324,7 @@ Do not turn every code file into a PBI. Tasks and sub-tasks are implementation b
 3. E05-R: approve Blind Profile field allowlist, matching score formula, and identity reveal stage.
 4. E05-D: define whether a submitted application is cancelled, soft-deleted, or physically deleted; define document handling.
 5. E06-R/U: define question types, answer-key protection, scoring, retakes, and certificate rules.
-6. E07-R: mentorship session reads are implemented by KP-100; keep mentorship messaging separate from community forum messaging and approve it as a separate requirement if needed.
+6. E07-R: participant session reads and the alongside forum preview are implemented by KP-100/KP-104. Forum discussions are not private session messages; approve mentorship messaging separately if needed.
 7. All Delete PBI: define soft deletion, deactivation, archival, and retention behavior per entity.
 
 ## 7. Jira Governance

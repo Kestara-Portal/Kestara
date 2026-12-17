@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { AdminOverviewView } from "@/features/dashboard";
 import { JobseekerOverviewView } from "@/features/dashboard";
 import { RecruiterOverviewView } from "@/features/dashboard";
+import { MentorshipSessionsPanel } from "@/features/mentorship";
 
 /**
  * Renders each role view with fixture data, so the populated markup is
@@ -84,6 +85,20 @@ describe("role dashboard views", () => {
     expect(html).toContain('href="/jobs/job-1"');
     expect(html).toContain("Profil terisi 2 dari 7 bagian");
     expect(html).toContain("Lengkapi profil");
+    expect(html).toContain("Diskusi terbaru");
+  });
+
+  it("renders mentorship schedule and forum discussion sections for a Mentor", () => {
+    const html = renderToStaticMarkup(
+      createElement(MentorshipSessionsPanel, {
+        sessions: [],
+        viewerRole: "mentor",
+      }),
+    );
+
+    expect(html).toContain("Permintaan mentorship");
+    expect(html).toContain("Diskusi terbaru");
+    expect(html).toContain("Buka komunitas");
   });
 
   it("renders the recruiter overview with applicant counts and screening links", () => {

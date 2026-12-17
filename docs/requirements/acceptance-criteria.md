@@ -178,8 +178,12 @@ For every PBI:
 ### E07-R
 
 1. Given a Jobseeker or Mentor is a participant in a session, when they open mentorship schedules, then they can see the sessions they are authorized to access.
-2. Given a non-participant attempts to read a private session, then access is denied. Mentorship messages are not implemented.
-3. KP-100 shows participant sessions, topic, schedule, counterpart display name, and status on both dashboards and `/mentorship/sessions`. Mentorship messaging is not implemented.
+2. Given a non-participant attempts to read a private session, then access is denied. Private mentorship messages are not implemented.
+3. Given a Jobseeker or Mentor opens their dashboard or `/mentorship/sessions`, then only sessions involving that account are shown with topic, schedule, counterpart display name, and status.
+4. Given the participant has upcoming and past sessions, then upcoming sessions appear first in ascending date/time order, followed by past sessions in descending date/time order.
+5. Given published forum discussions exist, then both roles can read the latest message previews alongside the schedule and open the full topic. Forum discussions are not private messages linked to an individual session.
+
+**KP-104 implementation snapshot (2026-12-14):** The session GET endpoint uses the participant RPC plus a server-side ownership check. Forum previews reuse published-content RLS and the existing thread reader; no session/forum foreign key or migration was added. Private mentorship messaging remains unimplemented.
 
 ### E07-U
 

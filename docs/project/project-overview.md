@@ -141,9 +141,9 @@ The branch has active Supabase Auth and PostgreSQL feature implementations along
 
 The Supabase project exists. Migration from MySQL/Prisma/NextAuth is still in progress; do not describe the migration as complete or remove legacy code before replacement and regression tests pass.
 
-### KP-100 mentorship scheduling snapshot (2026-12-14)
+### KP-100 / KP-104 mentorship and forum-read snapshot (2026-12-14)
 
-The feature branch implements `features/mentorship/`, `POST /api/mentorship/sessions`, `/mentorship/request`, and `/mentorship/sessions`. Requests are stored with `pending` status and shown to both session participants. Local migration `20261214100000_kp100_mentorship_scheduling.sql` adds the session and availability tables and RLS/RPC rules. The migration is not applied remotely. Approval/update, cancellation, rescheduling, notes, and messaging are outside KP-100.
+The feature branch implements `features/mentorship/`, `POST` and participant-only `GET /api/mentorship/sessions`, `/mentorship/request`, and `/mentorship/sessions`. Requests are stored with `pending` status; participant sessions are sorted with upcoming appointments first. Both participant dashboards and the session page also show recent published forum messages through `features/forum/` and `GET /api/forum/discussions/recent`, with a link to the full community thread. Forum discussions are displayed alongside appointments, not linked to individual sessions. Local migration `20261214100000_kp100_mentorship_scheduling.sql` adds the session and availability tables and RLS/RPC rules; KP-104 adds no database migration. The existing migration is not applied remotely. Approval/update, cancellation, rescheduling, notes, and private mentorship messaging remain outside this scope.
 
 ## 9. Batasan dan Keputusan yang Belum Final
 

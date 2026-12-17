@@ -64,7 +64,7 @@ Presentation Layer menangani antarmuka dan interaksi pengguna, antara lain:
 - Dashboard sesuai role.
 - Form pengelolaan profil, skill, dan portofolio.
 - Halaman lowongan, lamaran, pembelajaran, mentorship, dan komunitas.
-- KP-100 mentorship booking page at `/mentorship/request`; participant session page at `/mentorship/sessions`.
+- KP-100 mentorship booking page at `/mentorship/request`; participant session page at `/mentorship/sessions`. KP-104 adds participant-only session retrieval, nearest upcoming sessions first, and published forum discussion previews on the session page and both participant dashboards.
 - State UI: loading, empty, success, dan error.
 - Responsivitas dan aksesibilitas.
 
@@ -93,7 +93,8 @@ Application Layer mengelola use case, aturan bisnis, validasi, dan otorisasi.
 - Memvalidasi input dan perubahan data.
 - Memastikan pengguna hanya melakukan tindakan sesuai role dan kepemilikannya.
 - Mengelola proses lowongan, lamaran, asesmen, mentorship, dan forum.
-- KP-100 booking endpoint: `POST /api/mentorship/sessions`, implemented in the mentorship feature module.
+- KP-100 booking endpoint: `POST /api/mentorship/sessions`; KP-104 adds `GET /api/mentorship/sessions`, both implemented in the mentorship feature module.
+- KP-104 forum preview endpoint: `GET /api/forum/discussions/recent`, implemented in the forum feature module and linked to the existing `/komunitas/[id]` thread reader.
 - Menyediakan endpoint server atau server actions sesuai kebutuhan.
 - Menangani error dan mengembalikan response yang aman.
 - Mencatat tindakan administratif yang perlu diaudit.
@@ -243,7 +244,7 @@ Jangan menghapus Prisma, NextAuth, atau konfigurasi lama sebelum seluruh pemakai
 | Authentication | Supabase Auth integration is implemented; NextAuth remains in legacy code | Continue staged migration to Supabase Auth |
 | File storage | Supabase Storage integration/policies exist for implemented profile features | Keep private files protected and test policies |
 | Authorization | Server role guards and local table RLS policies, including KP-100 participant/session policies | Continue role-by-role review and database integration tests |
-| Migration | Local migrations include E01, KP-35, learning, forum, and KP-100 | Apply to remote only through the approved release process |
+| Migration | Local migrations include E01, KP-35, learning, forum, and KP-100; KP-104 reuses existing tables and adds no migration | Apply migrations to remote only through the approved release process |
 
 ## 11. Rencana Migrasi Arsitektur
 

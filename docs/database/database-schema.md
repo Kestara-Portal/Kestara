@@ -1,6 +1,6 @@
 # Kestara — Database Schema Blueprint
 
-> **Status:** Draft blueprint reconciled against implemented local migrations through KP-100
+> **Status:** Draft blueprint reconciled against implemented local migrations through KP-100 and forum reads through KP-104
 > **Target:** Supabase PostgreSQL
 > **Scope:** Initial entity inventory and schema conventions for all eight modules
 > **Implementation status (2026-12-14):** E01, the KP-35 subset of E02, KP-84/KP-88 learning content, KP-100 mentorship scheduling, and the forum work through KP-128 have local migrations in `supabase/migrations/`. Remote migrations have **not** been applied. Other requirements may remain proposed; see their feature and migration status before implementation.
@@ -276,7 +276,7 @@ The requester and mentor must differ. Foreign keys reference `public.users.id` (
 
 `public.create_mentorship_session(uuid, date, time, text)` is the only client-authorized creation path. It verifies the caller is an active Jobseeker, the selected mentor is active, the date/time is valid and within configured or default availability, and the active slot is not occupied. It creates the request with `pending` status. `public.list_active_mentors()` returns active mentor names and availability for the booking form. `public.get_my_mentorship_sessions()` returns session details and participant display names only to a participating Jobseeker or Mentor.
 
-Session approval/update, cancellation, rescheduling, notes, messaging, and retention rules are not implemented by KP-100 and remain separate requirements.
+Session approval/update, cancellation, rescheduling, notes, private messaging, and retention rules are not implemented by KP-100/KP-104 and remain separate requirements.
 
 ## 9. Community Forum Tables
 
@@ -284,10 +284,12 @@ Support PBI-08.
 
 | Proposed table | Purpose |
 |---|---|
-| `public.forum_topics` | Discussion topic/thread |
-| `public.forum_posts` | Topic content and replies; may use nullable `parent_post_id` for nested replies |
+| `public.forum_topics` | Published community discussion topic/thread; existing KP-119 migration |
+| `public.forum_posts` | Opening post and replies with `topic_id`, `author_id`, `parent_post_id`, body, status, timestamps, and `edited_at`; existing KP-119/KP-124/KP-128 migrations |
 
-Define edit windows, moderation states, deletion behavior, and whether soft deletion is required.
+Forum read access is implemented through `getForumTopics`, `getForumThread`, and KP-104 `getRecentForumDiscussions`. The recent preview returns each published topic and its latest published post with a display name from `forum_author_names`; the full thread remains at `/komunitas/[id]`. `GET /api/forum/discussions/recent` is authenticated and bounded to five previews. Existing RLS hides non-published topics/posts.
+
+KP-104 displays recent community discussions beside mentorship schedules. It does not add a `forum_topic_id` foreign key: forum topics are not individually associated with mentorship sessions. Edit windows, moderation, deletion behavior, and retention remain governed by their existing requirements.
 
 ## 10. Administrative Audit
 
@@ -374,4 +376,4 @@ Do not add broad `ON DELETE CASCADE` rules that could silently erase important h
 
 ---
 
-**Status:** Draft. This data dictionary includes local implementation facts through KP-100 and proposed future entities. Reconcile remaining proposals with the original Kestara ERD and obtain approval before implementing additional database behavior.
+**Status:** Draft. This data dictionary includes local implementation facts through KP-100 and KP-104 forum reads, plus proposed future entities. Reconcile remaining proposals with the original Kestara ERD and obtain approval before implementing additional database behavior.
