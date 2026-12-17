@@ -332,3 +332,47 @@ export function toCandidateAssessmentDetailDTO(raw: {
     questions: safeQuestions,
   };
 }
+
+export interface CandidateAssessmentAttemptDTO {
+  attemptId: string;
+  assessmentId: string;
+  earnedPoints: number;
+  totalPoints: number;
+  score: number;
+  passed: boolean;
+  passingScore: number;
+  answeredCount: number;
+  totalQuestions: number;
+  submittedAt: string;
+}
+
+export interface AssessmentAttemptRow {
+  id: string;
+  assessment_id: string;
+  user_id: string;
+  earned_points: number;
+  total_points: number;
+  score: number;
+  passed: boolean;
+  answered_count: number;
+  total_questions: number;
+  submitted_at: string;
+}
+
+export function toCandidateAssessmentAttemptDTO(
+  row: AssessmentAttemptRow,
+  passingScore: number,
+): CandidateAssessmentAttemptDTO {
+  return {
+    attemptId: row.id,
+    assessmentId: row.assessment_id,
+    earnedPoints: row.earned_points,
+    totalPoints: row.total_points,
+    score: row.score,
+    passed: row.passed,
+    passingScore,
+    answeredCount: row.answered_count,
+    totalQuestions: row.total_questions,
+    submittedAt: row.submitted_at,
+  };
+}

@@ -3,13 +3,16 @@ import { AppError } from "@/lib/utils/errors";
 
 import {
   normaliseAssessmentFilters,
+  toCandidateAssessmentAttemptDTO,
   toCandidateAssessmentDetailDTO,
   toCandidateAssessmentSummaryDTO,
+  type AssessmentAttemptRow,
+  type CandidateAssessmentAttemptDTO,
   type CandidateAssessmentCatalogue,
   type CandidateAssessmentDetailDTO,
   type CandidateAssessmentSummaryRow,
 } from "./dto";
-import { validateAssessmentId } from "./validations";
+import { validateAssessmentId, type SubmitAssessmentInput } from "./validations";
 
 /**
  * E06-R: pembacaan tes kompetensi dan pertanyaan oleh Pencari Kerja.
@@ -32,6 +35,13 @@ function toCandidateReadError(code: string | undefined, fallbackMessage: string)
       "Tes kompetensi tidak ditemukan atau belum tersedia.",
       "NOT_FOUND",
       404,
+    );
+  }
+  if (code === "22023" || code === "23514" || code === "23502" || code === "22P02") {
+    return new AppError(
+      "Jawaban yang dikirim belum lengkap atau tidak valid. Pastikan seluruh pertanyaan terjawab.",
+      "VALIDATION_ERROR",
+      422,
     );
   }
   return new AppError(fallbackMessage, "ASSESSMENT_READ_FAILED", 500);
@@ -103,4 +113,72 @@ export async function getPublishedAssessmentForCandidate(
   return toCandidateAssessmentDetailDTO(
     data as Parameters<typeof toCandidateAssessmentDetailDTO>[0],
   );
+}
+
+export async function getLatestAttemptForCandidate(
+  assessmentId: string,
+  userId: string,
+  passingScore: number,
+): Promise<CandidateAssessmentAttemptDTO | null> {
+  if (validateAssessmentId(assessmentId)) return null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("assessment_attempts")
+    .select(
+      "id, assessment_id, user_id, earned_points, total_points, score, passed, answered_count, total_questions, submitted_at",
+    )
+    .eq("assessment_id", assessmentId.trim())
+    .eq("user_id", userId)
+    .order("submitted_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) {
+    return null;
+  }
+
+  return toCandidateAssessmentAttemptDTO(
+    data as unknown as AssessmentAttemptRow,
+    passingScore,
+  );
+}
+
+export async function submitAssessmentAttempt(
+  assessmentId: string,
+  input: SubmitAssessmentInput,
+): Promise<CandidateAssessmentAttemptDTO> {
+  const idError = validateAssessmentId(assessmentId);
+  if (idError) {
+    throw new AppError("Tes kompetensi tidak ditemukan.", "NOT_FOUND", 404);
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("submit_assessment_attempt", {
+    p_assessment_id: assessmentId.trim(),
+    p_answers: input.answers,
+  });
+
+  if (error) {
+    console.error("submitAssessmentAttempt gagal:", error.code);
+    throw toCandidateReadError(error.code, "Jawaban asesmen gagal dikirim. Coba lagi nanti.");
+  }
+
+  if (!data || typeof data !== "object") {
+    throw new AppError("Gagal memproses hasil pengiriman jawaban.", "ASSESSMENT_SUBMIT_FAILED", 500);
+  }
+
+  const payload = data as Record<string, unknown>;
+  return {
+    attemptId: String(payload.attemptId ?? ""),
+    assessmentId: String(payload.assessmentId ?? assessmentId),
+    earnedPoints: Number(payload.earnedPoints ?? 0),
+    totalPoints: Number(payload.totalPoints ?? 0),
+    score: Number(payload.score ?? 0),
+    passed: Boolean(payload.passed),
+    passingScore: Number(payload.passingScore ?? 0),
+    answeredCount: Number(payload.answeredCount ?? 0),
+    totalQuestions: Number(payload.totalQuestions ?? 0),
+    submittedAt: String(payload.submittedAt ?? new Date().toISOString()),
+  };
 }

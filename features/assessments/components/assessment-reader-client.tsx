@@ -15,17 +15,71 @@ export function AssessmentReaderClient({
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
   const [activeIndex, setActiveIndex] = useState(0);
   const [viewMode, setViewMode] = useState<"step" | "all">("step");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState<{
+    score?: number;
+    passed?: boolean;
+  } | null>(null);
 
   const questions = assessment.questions;
   const totalQuestions = questions.length;
   const answeredCount = questions.filter((q) => Boolean(selectedAnswers[q.id])).length;
+  const allAnswered = totalQuestions > 0 && answeredCount === totalQuestions;
   const activeQuestion = questions[activeIndex];
+  const isLastQuestion = activeIndex >= totalQuestions - 1;
 
   function selectOption(questionId: string, optionId: string) {
+    if (submitSuccess) return;
+    setSubmitError(null);
     setSelectedAnswers((prev) => ({
       ...prev,
       [questionId]: optionId,
     }));
+  }
+
+  async function handleSubmit() {
+    if (!allAnswered || isSubmitting || submitSuccess) {
+      if (!allAnswered) {
+        setSubmitError(
+          `Masih ada ${totalQuestions - answeredCount} soal yang belum dijawab. Lengkapi semua soal sebelum mengirim.`,
+        );
+      }
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const answers = questions.map((q) => ({
+        questionId: q.id,
+        optionId: selectedAnswers[q.id],
+      }));
+
+      const res = await fetch(`/api/assessments/${assessment.id}/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers }),
+      });
+
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSubmitError(
+          payload?.error?.message ?? "Jawaban belum dapat dikirim. Coba lagi.",
+        );
+        return;
+      }
+
+      setSubmitSuccess({
+        score: payload?.data?.score,
+        passed: payload?.data?.passed,
+      });
+    } catch {
+      setSubmitError("Terjadi gangguan jaringan saat mengirim jawaban. Coba lagi.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -66,10 +120,26 @@ export function AssessmentReaderClient({
         </p>
       </section>
 
-      <Alert tone="info">
-        Pilihan jawaban yang Anda tandai di halaman ini tersimpan sebagai catatan kerja lokal selama
-        membaca soal. Pengiriman dan penilaian hasil asesmen diproses pada tahap berikutnya.
-      </Alert>
+      {submitSuccess ? (
+        <Alert tone="success">
+          Jawaban asesmen berhasil dikirim dan disimpan.
+          {typeof submitSuccess.score === "number" && (
+            <>
+              {" "}
+              Skor Anda: <strong className="tabular-nums">{submitSuccess.score}</strong>
+              {typeof submitSuccess.passed === "boolean" &&
+                (submitSuccess.passed ? " (Lulus)." : " (Belum mencapai skor minimum).")}
+            </>
+          )}
+        </Alert>
+      ) : (
+        <Alert tone="info">
+          Pastikan seluruh pertanyaan sudah dijawab. Pada soal terakhir, tekan{" "}
+          <strong>Kirim Jawaban</strong> untuk menyimpan hasil asesmen Anda.
+        </Alert>
+      )}
+
+      {submitError && <Alert tone="error">{submitError}</Alert>}
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-white px-4 py-3">
         <p className="text-sm text-muted tabular-nums">
@@ -131,6 +201,7 @@ export function AssessmentReaderClient({
             total={totalQuestions}
             question={activeQuestion}
             selectedOptionId={selectedAnswers[activeQuestion.id]}
+            disabled={Boolean(submitSuccess) || isSubmitting}
             onSelect={(optionId) => selectOption(activeQuestion.id, optionId)}
           />
 
@@ -138,35 +209,68 @@ export function AssessmentReaderClient({
             <Button
               type="button"
               variant="secondary"
-              disabled={activeIndex === 0}
+              disabled={activeIndex === 0 || isSubmitting}
               onClick={() => setActiveIndex((prev) => Math.max(0, prev - 1))}
             >
               Soal sebelumnya
             </Button>
-            <Button
-              type="button"
-              variant="primary"
-              disabled={activeIndex >= totalQuestions - 1}
-              onClick={() => setActiveIndex((prev) => Math.min(totalQuestions - 1, prev + 1))}
-            >
-              Soal berikutnya
-            </Button>
+
+            {isLastQuestion ? (
+              <Button
+                type="button"
+                variant="primary"
+                disabled={isSubmitting || Boolean(submitSuccess)}
+                onClick={handleSubmit}
+              >
+                {submitSuccess
+                  ? "Sudah dikirim"
+                  : isSubmitting
+                    ? "Mengirim..."
+                    : "Kirim Jawaban"}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => setActiveIndex((prev) => Math.min(totalQuestions - 1, prev + 1))}
+              >
+                Soal berikutnya
+              </Button>
+            )}
           </div>
         </div>
       ) : (
-        <ol className="space-y-4">
-          {questions.map((question, idx) => (
-            <li key={question.id}>
-              <QuestionCard
-                index={idx}
-                total={totalQuestions}
-                question={question}
-                selectedOptionId={selectedAnswers[question.id]}
-                onSelect={(optionId) => selectOption(question.id, optionId)}
-              />
-            </li>
-          ))}
-        </ol>
+        <div className="space-y-4">
+          <ol className="space-y-4">
+            {questions.map((question, idx) => (
+              <li key={question.id}>
+                <QuestionCard
+                  index={idx}
+                  total={totalQuestions}
+                  question={question}
+                  selectedOptionId={selectedAnswers[question.id]}
+                  disabled={Boolean(submitSuccess) || isSubmitting}
+                  onSelect={(optionId) => selectOption(question.id, optionId)}
+                />
+              </li>
+            ))}
+          </ol>
+
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="primary"
+              disabled={isSubmitting || Boolean(submitSuccess)}
+              onClick={handleSubmit}
+            >
+              {submitSuccess
+                ? "Sudah dikirim"
+                : isSubmitting
+                  ? "Mengirim..."
+                  : "Kirim Jawaban"}
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -177,12 +281,14 @@ function QuestionCard({
   total,
   question,
   selectedOptionId,
+  disabled,
   onSelect,
 }: {
   index: number;
   total: number;
   question: CandidateAssessmentDetailDTO["questions"][number];
   selectedOptionId?: string;
+  disabled?: boolean;
   onSelect: (optionId: string) => void;
 }) {
   return (
@@ -200,7 +306,7 @@ function QuestionCard({
         {question.prompt}
       </p>
 
-      <fieldset className="mt-4 space-y-2.5">
+      <fieldset disabled={disabled} className="mt-4 space-y-2.5">
         <legend className="sr-only">Pilihan jawaban untuk pertanyaan {index + 1}</legend>
         {question.options.map((option, optIdx) => {
           const letter = String.fromCharCode(65 + optIdx);
@@ -212,7 +318,7 @@ function QuestionCard({
                 isSelected
                   ? "border-brand bg-brand-soft/60 text-foreground"
                   : "border-line bg-white text-foreground hover:border-control-border"
-              }`}
+              } ${disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
             >
               <input
                 type="radio"
