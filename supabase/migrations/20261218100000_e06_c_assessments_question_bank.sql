@@ -235,11 +235,11 @@ begin
     raise exception 'only administrators can create assessments' using errcode = '42501';
   end if;
 
-  v_title := pg_catalog.btrim(pg_catalog.coalesce(p_title, ''));
-  v_category := pg_catalog.btrim(pg_catalog.coalesce(p_category, ''));
-  v_skill_tag := pg_catalog.nullif(pg_catalog.btrim(pg_catalog.coalesce(p_skill_tag, '')), '');
-  v_description := pg_catalog.btrim(pg_catalog.coalesce(p_description, ''));
-  v_status := pg_catalog.coalesce(p_status, 'draft');
+  v_title := pg_catalog.btrim(coalesce(p_title, ''));
+  v_category := pg_catalog.btrim(coalesce(p_category, ''));
+  v_skill_tag := nullif(pg_catalog.btrim(coalesce(p_skill_tag, '')), '');
+  v_description := pg_catalog.btrim(coalesce(p_description, ''));
+  v_status := coalesce(p_status, 'draft');
 
   if pg_catalog.char_length(v_title) not between 3 and 150 then
     raise exception 'invalid assessment title' using errcode = '22023';
@@ -301,17 +301,17 @@ begin
       raise exception 'invalid question object' using errcode = '22023';
     end if;
 
-    v_prompt := pg_catalog.btrim(pg_catalog.coalesce(v_question ->> 'prompt', ''));
+    v_prompt := pg_catalog.btrim(coalesce(v_question ->> 'prompt', ''));
     if pg_catalog.char_length(v_prompt) not between 5 and 2000 then
       raise exception 'invalid question prompt' using errcode = '22023';
     end if;
 
-    v_points := pg_catalog.coalesce(pg_catalog.nullif(v_question ->> 'points', '')::integer, 10);
+    v_points := coalesce(nullif(v_question ->> 'points', '')::integer, 10);
     if v_points < 1 or v_points > 100 then
       raise exception 'invalid question points' using errcode = '22023';
     end if;
 
-    v_explanation := pg_catalog.nullif(pg_catalog.btrim(pg_catalog.coalesce(v_question ->> 'explanation', '')), '');
+    v_explanation := nullif(pg_catalog.btrim(coalesce(v_question ->> 'explanation', '')), '');
     if v_explanation is not null and pg_catalog.char_length(v_explanation) > 2000 then
       raise exception 'invalid question explanation' using errcode = '22023';
     end if;
@@ -353,12 +353,12 @@ begin
         raise exception 'invalid option object' using errcode = '22023';
       end if;
 
-      v_option_label := pg_catalog.btrim(pg_catalog.coalesce(v_option ->> 'label', ''));
+      v_option_label := pg_catalog.btrim(coalesce(v_option ->> 'label', ''));
       if pg_catalog.char_length(v_option_label) not between 1 and 500 then
         raise exception 'invalid option label' using errcode = '22023';
       end if;
 
-      v_option_correct := pg_catalog.coalesce((v_option ->> 'isCorrect')::boolean, false);
+      v_option_correct := coalesce((v_option ->> 'isCorrect')::boolean, false);
       if v_option_correct then
         v_correct_count := v_correct_count + 1;
       end if;
@@ -433,7 +433,7 @@ begin
     raise exception 'assessment not found' using errcode = 'P0002';
   end if;
 
-  v_prompt := pg_catalog.btrim(pg_catalog.coalesce(p_prompt, ''));
+  v_prompt := pg_catalog.btrim(coalesce(p_prompt, ''));
   if pg_catalog.char_length(v_prompt) not between 5 and 2000 then
     raise exception 'invalid question prompt' using errcode = '22023';
   end if;
@@ -441,7 +441,7 @@ begin
     raise exception 'invalid question points' using errcode = '22023';
   end if;
 
-  v_explanation := pg_catalog.nullif(pg_catalog.btrim(pg_catalog.coalesce(p_explanation, '')), '');
+  v_explanation := nullif(pg_catalog.btrim(coalesce(p_explanation, '')), '');
   if v_explanation is not null and pg_catalog.char_length(v_explanation) > 2000 then
     raise exception 'invalid question explanation' using errcode = '22023';
   end if;
@@ -453,7 +453,7 @@ begin
     raise exception 'each question requires two to six options' using errcode = '22023';
   end if;
 
-  select pg_catalog.coalesce(max(sort_order), 0) + 1
+  select coalesce(max(sort_order), 0) + 1
   into v_next_order
   from public.assessment_questions
   where assessment_id = p_assessment_id;
@@ -484,12 +484,12 @@ begin
       raise exception 'invalid option object' using errcode = '22023';
     end if;
 
-    v_option_label := pg_catalog.btrim(pg_catalog.coalesce(v_option ->> 'label', ''));
+    v_option_label := pg_catalog.btrim(coalesce(v_option ->> 'label', ''));
     if pg_catalog.char_length(v_option_label) not between 1 and 500 then
       raise exception 'invalid option label' using errcode = '22023';
     end if;
 
-    v_option_correct := pg_catalog.coalesce((v_option ->> 'isCorrect')::boolean, false);
+    v_option_correct := coalesce((v_option ->> 'isCorrect')::boolean, false);
     if v_option_correct then
       v_correct_count := v_correct_count + 1;
     end if;
