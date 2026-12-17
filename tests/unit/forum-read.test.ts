@@ -6,6 +6,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 
 import {
   forumAuthorLabel,
+  getRecentForumDiscussions,
   getForumThread,
   getForumTopics,
   isForumId,
@@ -22,6 +23,7 @@ type QueryMock = {
   eq: (...args: unknown[]) => QueryMock;
   order: (...args: unknown[]) => QueryMock;
   range: (...args: unknown[]) => QueryMock;
+  limit: (...args: unknown[]) => QueryMock;
   maybeSingle: () => Promise<QueryResult>;
   then: PromiseLike<QueryResult>["then"];
 };
@@ -32,6 +34,7 @@ function queryMock(result: QueryResult): QueryMock {
     eq: () => query,
     order: () => query,
     range: () => query,
+    limit: () => query,
     maybeSingle: () => Promise.resolve(result),
     then: (onFulfilled, onRejected) =>
       Promise.resolve(result).then(onFulfilled, onRejected),
@@ -71,6 +74,49 @@ const topicRow = {
 
 beforeEach(() => {
   createClientMock.mockReset();
+});
+
+describe("getRecentForumDiscussions", () => {
+  it("returns published topic previews with the latest post and its author", async () => {
+    const supabase = client({
+      topics: [{ data: [topicRow], error: null, count: 1 }],
+      posts: {
+        data: {
+          author_id: AUTHOR_B,
+          body: "Diskusi terbaru tentang persiapan wawancara.",
+          created_at: "2026-12-04T11:00:00Z",
+        },
+        error: null,
+      },
+      names: {
+        data: [
+          { author_id: AUTHOR_A, author_name: "Jobseeker A" },
+          { author_id: AUTHOR_B, author_name: "Mentor Uji" },
+        ],
+        error: null,
+      },
+    });
+    createClientMock.mockResolvedValue(supabase);
+
+    const discussions = await getRecentForumDiscussions(3);
+
+    expect(discussions).toEqual([
+      {
+        topic: {
+          id: TOPIC_1,
+          title: "Tips wawancara pertama",
+          category: "Karier",
+          authorName: "Jobseeker A",
+          createdAt: "2026-12-03T10:00:00Z",
+        },
+        latestPost: {
+          body: "Diskusi terbaru tentang persiapan wawancara.",
+          authorName: "Mentor Uji",
+          createdAt: "2026-12-04T11:00:00Z",
+        },
+      },
+    ]);
+  });
 });
 
 describe("forum helpers", () => {

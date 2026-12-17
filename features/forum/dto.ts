@@ -6,6 +6,8 @@
 export const FORUM_TOPIC_PAGE_SIZE = 10;
 export const FORUM_TOPIC_MAX_PAGE_SIZE = 50;
 export const FORUM_THREAD_POST_LIMIT = 200;
+export const FORUM_DISCUSSION_PREVIEW_DEFAULT_LIMIT = 3;
+export const FORUM_DISCUSSION_PREVIEW_MAX_LIMIT = 5;
 
 const FORUM_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -54,6 +56,15 @@ export interface ForumThread {
   totalPosts: number;
   /** True bila jumlah postingan melebihi batas FORUM_THREAD_POST_LIMIT. */
   truncated: boolean;
+}
+
+export interface ForumDiscussionPreview {
+  topic: ForumTopicSummary;
+  latestPost: {
+    body: string;
+    authorName: string | null;
+    createdAt: string;
+  };
 }
 
 /** Membaca parameter query bilangan bulat positif, atau fallback bila tidak valid. */

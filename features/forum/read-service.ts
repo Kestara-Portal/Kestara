@@ -3,7 +3,9 @@ import { AppError } from "@/lib/utils/errors";
 
 import {
   FORUM_THREAD_POST_LIMIT,
+  FORUM_DISCUSSION_PREVIEW_MAX_LIMIT,
   FORUM_TOPIC_MAX_PAGE_SIZE,
+  type ForumDiscussionPreview,
   isForumId,
   type ForumPostView,
   type ForumThread,
@@ -198,4 +200,59 @@ export async function getForumThread(
     totalPosts,
     truncated: totalPosts > posts.length,
   };
+}
+
+export async function getRecentForumDiscussions(
+  limit: number,
+): Promise<ForumDiscussionPreview[]> {
+  const safeLimit = Math.min(
+    Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 1),
+    FORUM_DISCUSSION_PREVIEW_MAX_LIMIT,
+  );
+  const topics = await getForumTopics(1, safeLimit);
+  if (topics.data.length === 0) return [];
+
+  const supabase = await createClient();
+  const postResults = await Promise.all(
+    topics.data.map(async (topic) => {
+      const { data, error } = await supabase
+        .from("forum_posts")
+        .select("author_id, body, created_at")
+        .eq("topic_id", topic.id)
+        .eq("status", "published")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return {
+        topic,
+        row: data as unknown as Omit<PostRow, "id" | "parent_post_id" | "edited_at"> | null,
+        errorCode: error ? (error.code ?? "unknown") : null,
+      };
+    }),
+  );
+
+  const failedResult = postResults.find((result) => result.errorCode !== null);
+  if (failedResult) {
+    console.error("getRecentForumDiscussions gagal:", failedResult.errorCode);
+    throw new AppError(LOAD_FAILED, "FORUM_LOAD_FAILED", 500);
+  }
+
+  const visiblePosts = postResults.filter(
+    (result): result is typeof result & { row: NonNullable<typeof result.row> } =>
+      result.row !== null,
+  );
+  const names = await authorNames(
+    supabase,
+    visiblePosts.map((result) => result.row.author_id),
+  );
+
+  return visiblePosts.map(({ topic, row }) => ({
+    topic,
+    latestPost: {
+      body: row.body,
+      authorName: names.get(row.author_id) ?? null,
+      createdAt: row.created_at,
+    },
+  }));
 }
