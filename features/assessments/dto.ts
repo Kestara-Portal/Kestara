@@ -176,3 +176,159 @@ export function toAssessmentSummaryDTO(
     updatedAt: row.updated_at,
   };
 }
+
+// -----------------------------------------------------------------------------
+// E06-R: Proyeksi aman untuk pencari kerja (tanpa isCorrect & explanation)
+// -----------------------------------------------------------------------------
+
+export const ASSESSMENT_SEARCH_MAX = 80;
+export const ASSESSMENT_CATEGORY_FILTER_MAX = 60;
+
+export interface CandidateAssessmentOptionDTO {
+  id: string;
+  label: string;
+  sortOrder: number;
+}
+
+export interface CandidateAssessmentQuestionDTO {
+  id: string;
+  prompt: string;
+  questionType: QuestionType;
+  points: number;
+  sortOrder: number;
+  options: CandidateAssessmentOptionDTO[];
+}
+
+export interface CandidateAssessmentSummaryDTO {
+  id: string;
+  title: string;
+  category: string;
+  skillTag: string | null;
+  description: string;
+  durationMinutes: number | null;
+  passingScore: number;
+  questionCount: number;
+  createdAt: string;
+}
+
+export interface CandidateAssessmentDetailDTO {
+  id: string;
+  title: string;
+  category: string;
+  skillTag: string | null;
+  description: string;
+  durationMinutes: number | null;
+  passingScore: number;
+  questionCount: number;
+  questions: CandidateAssessmentQuestionDTO[];
+}
+
+export interface CandidateAssessmentFilters {
+  query: string;
+  category: string | null;
+}
+
+export interface CandidateAssessmentCatalogue {
+  items: CandidateAssessmentSummaryDTO[];
+  total: number;
+  categories: string[];
+  filters: CandidateAssessmentFilters;
+}
+
+export interface CandidateAssessmentSummaryRow {
+  id: string;
+  title: string;
+  category: string;
+  skill_tag: string | null;
+  description: string;
+  duration_minutes: number | null;
+  passing_score: number;
+  question_count: number;
+  created_at: string;
+}
+
+export function normaliseAssessmentFilters(params: {
+  q?: string | string[];
+  category?: string | string[];
+}): CandidateAssessmentFilters {
+  const rawQuery = Array.isArray(params.q) ? params.q[0] : params.q;
+  const rawCategory = Array.isArray(params.category) ? params.category[0] : params.category;
+
+  const query = (rawQuery ?? "").trim().replace(/\s+/g, " ").slice(0, ASSESSMENT_SEARCH_MAX);
+  const category = (rawCategory ?? "").trim().slice(0, ASSESSMENT_CATEGORY_FILTER_MAX);
+
+  return { query, category: category.length > 0 ? category : null };
+}
+
+export function toCandidateAssessmentSummaryDTO(
+  row: CandidateAssessmentSummaryRow,
+): CandidateAssessmentSummaryDTO {
+  return {
+    id: row.id,
+    title: row.title,
+    category: row.category,
+    skillTag: row.skill_tag,
+    description: row.description,
+    durationMinutes: row.duration_minutes,
+    passingScore: row.passing_score,
+    questionCount: Number(row.question_count) || 0,
+    createdAt: row.created_at,
+  };
+}
+
+/**
+ * Memilih secara eksplisit hanya kolom aman untuk kandidat agar kunci jawaban
+ * (`isCorrect` / `is_correct`) maupun pembahasan (`explanation`) tidak pernah
+ * terbawa ke boundary klien.
+ */
+export function toCandidateAssessmentDetailDTO(raw: {
+  id: string;
+  title: string;
+  category: string;
+  skillTag?: string | null;
+  description: string;
+  durationMinutes?: number | null;
+  passingScore: number;
+  questionCount?: number;
+  questions?: Array<{
+    id: string;
+    prompt: string;
+    questionType?: string;
+    points: number;
+    sortOrder: number;
+    options?: Array<{
+      id: string;
+      label: string;
+      sortOrder: number;
+    }>;
+  }>;
+}): CandidateAssessmentDetailDTO {
+  const safeQuestions: CandidateAssessmentQuestionDTO[] = [...(raw.questions ?? [])]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((question) => ({
+      id: question.id,
+      prompt: question.prompt,
+      questionType: "multiple_choice",
+      points: question.points,
+      sortOrder: question.sortOrder,
+      options: [...(question.options ?? [])]
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((option) => ({
+          id: option.id,
+          label: option.label,
+          sortOrder: option.sortOrder,
+        })),
+    }));
+
+  return {
+    id: raw.id,
+    title: raw.title,
+    category: raw.category,
+    skillTag: raw.skillTag ?? null,
+    description: raw.description,
+    durationMinutes: raw.durationMinutes ?? null,
+    passingScore: raw.passingScore,
+    questionCount: raw.questionCount ?? safeQuestions.length,
+    questions: safeQuestions,
+  };
+}
