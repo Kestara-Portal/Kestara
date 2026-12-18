@@ -205,9 +205,43 @@ export const createAssessmentSchema = z
 
 export const addAssessmentQuestionSchema = assessmentQuestionInputSchema;
 
+export const submitAssessmentAnswerSchema = z.object({
+  questionId: z
+    .string()
+    .trim()
+    .regex(UUID_PATTERN, "Format ID pertanyaan tidak valid."),
+  selectedOptionId: z
+    .string()
+    .trim()
+    .regex(UUID_PATTERN, "Format ID pilihan jawaban tidak valid."),
+});
+
+export const submitAssessmentSchema = z
+  .object({
+    answers: z
+      .array(submitAssessmentAnswerSchema)
+      .min(1, "Pilih jawaban minimal untuk satu pertanyaan sebelum mengirim.")
+      .max(ASSESSMENT_QUESTIONS_MAX, `Maksimal ${ASSESSMENT_QUESTIONS_MAX} jawaban per pengiriman.`),
+  })
+  .superRefine((value, ctx) => {
+    const seen = new Set<string>();
+    for (const answer of value.answers) {
+      if (seen.has(answer.questionId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["answers"],
+          message: "Setiap pertanyaan hanya dapat dijawab satu kali.",
+        });
+        return;
+      }
+      seen.add(answer.questionId);
+    }
+  });
+
 export type CreateAssessmentInput = z.infer<typeof createAssessmentSchema>;
 export type AssessmentQuestionInput = z.infer<typeof assessmentQuestionInputSchema>;
 export type AssessmentOptionInput = z.infer<typeof assessmentOptionInputSchema>;
+export type SubmitAssessmentInput = z.infer<typeof submitAssessmentSchema>;
 
 export function validateAssessmentId(id: string): string | null {
   const trimmed = id.trim();
