@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   addAssessmentQuestionSchema,
   createAssessmentSchema,
+  recalculateAssessmentResultsSchema,
+  submitAssessmentAttemptSchema,
+  updateAssessmentSchema,
+  updateCertificateStatusSchema,
   validateAssessmentId,
+  validateAttemptId,
+  validateCertificateId,
 } from "@/features/assessments";
 
 const validQuestion = {
@@ -128,5 +134,110 @@ describe("validateAssessmentId", () => {
     expect(validateAssessmentId("11111111-1111-4111-8111-111111111111")).toBeNull();
     expect(validateAssessmentId("")).toBeTruthy();
     expect(validateAssessmentId("not-a-uuid")).toBeTruthy();
+  });
+
+  it("validates attempt and certificate UUIDs", () => {
+    expect(validateAttemptId("11111111-1111-4111-8111-111111111111")).toBeNull();
+    expect(validateAttemptId("bad")).toBeTruthy();
+    expect(validateCertificateId("11111111-1111-4111-8111-111111111111")).toBeNull();
+    expect(validateCertificateId("")).toBeTruthy();
+  });
+});
+
+describe("updateAssessmentSchema", () => {
+  it("accepts valid metadata and description updates across all statuses", () => {
+    const parsed = updateAssessmentSchema.safeParse({
+      title: validAssessment.title,
+      category: validAssessment.category,
+      skillTag: "PostgreSQL & Indexing",
+      description: "Deskripsi terbaru mencakup studi kasus optimasi kueri dan indeks komposit.",
+      durationMinutes: "45",
+      passingScore: "80",
+      status: "archived",
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.durationMinutes).toBe(45);
+      expect(parsed.data.passingScore).toBe(80);
+      expect(parsed.data.status).toBe("archived");
+    }
+  });
+
+  it("rejects too-short descriptions or invalid statuses", () => {
+    const shortDesc = updateAssessmentSchema.safeParse({
+      title: validAssessment.title,
+      category: validAssessment.category,
+      skillTag: "",
+      description: "Pendek",
+      durationMinutes: "",
+      passingScore: "70",
+      status: "published",
+    });
+    expect(shortDesc.success).toBe(false);
+
+    const badStatus = updateAssessmentSchema.safeParse({
+      title: validAssessment.title,
+      category: validAssessment.category,
+      skillTag: "",
+      description: validAssessment.description,
+      durationMinutes: "",
+      passingScore: "70",
+      status: "deleted",
+    });
+    expect(badStatus.success).toBe(false);
+  });
+});
+
+describe("submitAssessmentAttemptSchema", () => {
+  const q1 = "11111111-1111-4111-8111-111111111111";
+  const o1 = "22222222-2222-4222-8222-222222222222";
+
+  it("accepts valid candidate answers", () => {
+    const parsed = submitAssessmentAttemptSchema.safeParse({
+      answers: [{ questionId: q1, selectedOptionId: o1 }],
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("rejects empty or duplicate question answers", () => {
+    expect(submitAssessmentAttemptSchema.safeParse({ answers: [] }).success).toBe(false);
+    expect(
+      submitAssessmentAttemptSchema.safeParse({
+        answers: [
+          { questionId: q1, selectedOptionId: o1 },
+          { questionId: q1, selectedOptionId: null },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("updateCertificateStatusSchema & recalculateAssessmentResultsSchema", () => {
+  it("requires a reason when revoking a certificate", () => {
+    expect(
+      updateCertificateStatusSchema.safeParse({ status: "revoked", reason: "" }).success,
+    ).toBe(false);
+    expect(
+      updateCertificateStatusSchema.safeParse({
+        status: "revoked",
+        reason: "Perbaikan kunci jawaban soal nomor 3.",
+      }).success,
+    ).toBe(true);
+    expect(
+      updateCertificateStatusSchema.safeParse({ status: "active", reason: null }).success,
+    ).toBe(true);
+  });
+
+  it("accepts optional attemptId for recalculation", () => {
+    expect(recalculateAssessmentResultsSchema.safeParse({}).success).toBe(true);
+    expect(
+      recalculateAssessmentResultsSchema.safeParse({
+        attemptId: "11111111-1111-4111-8111-111111111111",
+      }).success,
+    ).toBe(true);
+    expect(
+      recalculateAssessmentResultsSchema.safeParse({ attemptId: "not-a-uuid" }).success,
+    ).toBe(false);
   });
 });

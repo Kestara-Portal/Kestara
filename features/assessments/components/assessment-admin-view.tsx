@@ -8,8 +8,8 @@ import { IconClipboardCheck } from "@/components/ui/icons";
 import { AppShell, getCurrentUser } from "@/features/auth/server";
 import { AppError } from "@/lib/utils/errors";
 
-import type { AssessmentSummaryDTO } from "../dto";
-import { listAssessmentsForAdmin } from "../service";
+import type { AssessmentEvaluationRecapItemDTO, AssessmentSummaryDTO } from "../dto";
+import { listAssessmentsForAdmin, listEvaluationRecapForAdmin } from "../service";
 import { AssessmentAdminClient } from "./assessment-admin-client";
 
 export const metadata: Metadata = {
@@ -44,7 +44,10 @@ async function AdminAssessmentsContent() {
   }
 
   let assessments: AssessmentSummaryDTO[] = [];
+  let recap: AssessmentEvaluationRecapItemDTO[] = [];
   let loadError: string | null = null;
+  let recapError: string | null = null;
+
   try {
     assessments = await listAssessmentsForAdmin();
   } catch (error) {
@@ -52,6 +55,17 @@ async function AdminAssessmentsContent() {
       error instanceof AppError
         ? error.message
         : "Daftar bank soal gagal dimuat. Coba muat ulang halaman.";
+  }
+
+  if (!loadError) {
+    try {
+      recap = await listEvaluationRecapForAdmin();
+    } catch (error) {
+      recapError =
+        error instanceof AppError
+          ? error.message
+          : "Rekap hasil evaluasi gagal dimuat. Coba muat ulang halaman.";
+    }
   }
 
   return (
@@ -63,11 +77,11 @@ async function AdminAssessmentsContent() {
           </span>
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Bank Soal & Kategori Tes Kompetensi
+              Kelola Tes Keterampilan &amp; Rekap Evaluasi
             </h1>
             <p className="mt-1 text-sm text-muted">
-              Buat kategori tes kompetensi baru dan susun bank soal standar untuk mengukur
-              kemampuan pencari kerja.
+              Kelola kategori tes, perbarui deskripsi dan bank soal, serta pantau pembaruan skor
+              dan sertifikat hasil asesmen pencari kerja.
             </p>
           </div>
         </div>
@@ -75,7 +89,11 @@ async function AdminAssessmentsContent() {
         {loadError ? (
           <Alert tone="error">{loadError}</Alert>
         ) : (
-          <AssessmentAdminClient assessments={assessments} />
+          <AssessmentAdminClient
+            assessments={assessments}
+            recap={recap}
+            recapError={recapError}
+          />
         )}
       </main>
     </AppShell>

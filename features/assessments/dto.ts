@@ -27,6 +27,28 @@ export const ASSESSMENT_SUGGESTED_CATEGORIES = [
 export const QUESTION_TYPES = ["multiple_choice"] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 
+export const ATTEMPT_STATUSES = ["in_progress", "completed"] as const;
+export type AttemptStatus = (typeof ATTEMPT_STATUSES)[number];
+
+export const CERTIFICATE_STATUSES = ["active", "revoked"] as const;
+export type CertificateStatus = (typeof CERTIFICATE_STATUSES)[number];
+
+export const CERTIFICATE_STATUS_LABELS: Record<CertificateStatus, string> = {
+  active: "Aktif",
+  revoked: "Dicabut",
+};
+
+export function isCertificateStatus(value: unknown): value is CertificateStatus {
+  return (
+    typeof value === "string" &&
+    (CERTIFICATE_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+export function certificateStatusLabel(status: CertificateStatus): string {
+  return CERTIFICATE_STATUS_LABELS[status];
+}
+
 export function isAssessmentStatus(value: unknown): value is AssessmentStatus {
   return (
     typeof value === "string" &&
@@ -174,5 +196,195 @@ export function toAssessmentSummaryDTO(
     questions: sortedQuestions,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+/** Baris mentah tabel public.assessment_attempts. */
+export interface AssessmentAttemptRow {
+  id: string;
+  assessment_id: string;
+  user_id: string;
+  status: string;
+  earned_points: number;
+  max_points: number;
+  score: number | null;
+  passed: boolean;
+  passing_score_snapshot: number;
+  started_at: string;
+  completed_at: string | null;
+  evaluated_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Baris mentah tabel public.assessment_certificates. */
+export interface AssessmentCertificateRow {
+  id: string;
+  attempt_id: string;
+  assessment_id: string;
+  user_id: string;
+  certificate_number: string;
+  assessment_title_snapshot: string;
+  skill_tag_snapshot: string | null;
+  score_snapshot: number;
+  status: string;
+  issued_at: string;
+  revoked_at: string | null;
+  revoked_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AssessmentCertificateDTO {
+  id: string;
+  attemptId: string;
+  assessmentId: string;
+  userId: string;
+  certificateNumber: string;
+  assessmentTitleSnapshot: string;
+  skillTagSnapshot: string | null;
+  scoreSnapshot: number;
+  status: CertificateStatus;
+  issuedAt: string;
+  revokedAt: string | null;
+  revokedReason: string | null;
+}
+
+export interface AssessmentEvaluationRecapItemDTO {
+  attemptId: string;
+  assessmentId: string;
+  assessmentTitle: string;
+  userId: string;
+  candidateName: string;
+  status: AttemptStatus;
+  earnedPoints: number;
+  maxPoints: number;
+  score: number | null;
+  passed: boolean;
+  passingScoreSnapshot: number;
+  completedAt: string | null;
+  evaluatedAt: string | null;
+  certificate: AssessmentCertificateDTO | null;
+}
+
+export interface CandidateAssessmentOptionDTO {
+  id: string;
+  label: string;
+  sortOrder: number;
+}
+
+export interface CandidateAssessmentQuestionDTO {
+  id: string;
+  prompt: string;
+  questionType: QuestionType;
+  points: number;
+  sortOrder: number;
+  options: CandidateAssessmentOptionDTO[];
+}
+
+export interface CandidateAssessmentDetailDTO {
+  id: string;
+  title: string;
+  category: string;
+  skillTag: string | null;
+  description: string;
+  durationMinutes: number | null;
+  passingScore: number;
+  status: AssessmentStatus;
+  questionCount: number;
+  questions: CandidateAssessmentQuestionDTO[];
+  updatedAt: string;
+}
+
+export interface CandidateAttemptSummaryDTO {
+  id: string;
+  assessmentId: string;
+  assessmentTitle: string;
+  status: AttemptStatus;
+  earnedPoints: number;
+  maxPoints: number;
+  score: number | null;
+  passed: boolean;
+  passingScoreSnapshot: number;
+  completedAt: string | null;
+  evaluatedAt: string | null;
+  certificate: AssessmentCertificateDTO | null;
+}
+
+export interface CandidateAssessmentSummaryDTO {
+  id: string;
+  title: string;
+  category: string;
+  skillTag: string | null;
+  description: string;
+  durationMinutes: number | null;
+  passingScore: number;
+  questionCount: number;
+  latestAttempt: CandidateAttemptSummaryDTO | null;
+  activeCertificate: AssessmentCertificateDTO | null;
+  updatedAt: string;
+}
+
+export function toAssessmentCertificateDTO(
+  row: AssessmentCertificateRow,
+): AssessmentCertificateDTO {
+  return {
+    id: row.id,
+    attemptId: row.attempt_id,
+    assessmentId: row.assessment_id,
+    userId: row.user_id,
+    certificateNumber: row.certificate_number,
+    assessmentTitleSnapshot: row.assessment_title_snapshot,
+    skillTagSnapshot: row.skill_tag_snapshot,
+    scoreSnapshot: row.score_snapshot,
+    status: isCertificateStatus(row.status) ? row.status : "revoked",
+    issuedAt: row.issued_at,
+    revokedAt: row.revoked_at,
+    revokedReason: row.revoked_reason,
+  };
+}
+
+export function toCandidateAttemptSummaryDTO(
+  row: AssessmentAttemptRow,
+  assessmentTitle: string,
+  certificate: AssessmentCertificateDTO | null,
+): CandidateAttemptSummaryDTO {
+  return {
+    id: row.id,
+    assessmentId: row.assessment_id,
+    assessmentTitle,
+    status: row.status === "completed" ? "completed" : "in_progress",
+    earnedPoints: row.earned_points,
+    maxPoints: row.max_points,
+    score: row.score,
+    passed: row.passed,
+    passingScoreSnapshot: row.passing_score_snapshot,
+    completedAt: row.completed_at,
+    evaluatedAt: row.evaluated_at,
+    certificate,
+  };
+}
+
+export function toAssessmentEvaluationRecapItemDTO(
+  row: AssessmentAttemptRow,
+  assessmentTitle: string,
+  candidateName: string,
+  certificate: AssessmentCertificateDTO | null,
+): AssessmentEvaluationRecapItemDTO {
+  return {
+    attemptId: row.id,
+    assessmentId: row.assessment_id,
+    assessmentTitle,
+    userId: row.user_id,
+    candidateName,
+    status: row.status === "completed" ? "completed" : "in_progress",
+    earnedPoints: row.earned_points,
+    maxPoints: row.max_points,
+    score: row.score,
+    passed: row.passed,
+    passingScoreSnapshot: row.passing_score_snapshot,
+    completedAt: row.completed_at,
+    evaluatedAt: row.evaluated_at,
+    certificate,
   };
 }

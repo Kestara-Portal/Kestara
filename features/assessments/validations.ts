@@ -1,11 +1,18 @@
 import { z } from "zod";
 
-import { ASSESSMENT_INITIAL_STATUSES, type AssessmentInitialStatus } from "./dto";
+import {
+  ASSESSMENT_INITIAL_STATUSES,
+  ASSESSMENT_STATUSES,
+  CERTIFICATE_STATUSES,
+  type AssessmentInitialStatus,
+  type AssessmentStatus,
+  type CertificateStatus,
+} from "./dto";
 
 /**
- * E06-C: validasi kategori tes kompetensi dan bank soal.
- * Batas panjang diselaraskan dengan constraint CHECK di migrasi PostgreSQL
- * `20261218100000_e06_c_assessments_question_bank.sql`.
+ * E06-C/U: validasi kategori tes kompetensi, bank soal, pembaruan deskripsi,
+ * pengumpulan jawaban, dan keabsahan sertifikat.
+ * Batas panjang diselaraskan dengan constraint CHECK di migrasi PostgreSQL.
  */
 export const ASSESSMENT_TITLE_MIN = 3;
 export const ASSESSMENT_TITLE_MAX = 150;
@@ -147,35 +154,39 @@ export const assessmentQuestionInputSchema = z
     }
   });
 
+const assessmentMetadataFields = {
+  title: z
+    .string()
+    .trim()
+    .min(ASSESSMENT_TITLE_MIN, `Judul tes minimal ${ASSESSMENT_TITLE_MIN} karakter.`)
+    .max(ASSESSMENT_TITLE_MAX, `Judul tes maksimal ${ASSESSMENT_TITLE_MAX} karakter.`),
+  category: z
+    .string()
+    .trim()
+    .min(ASSESSMENT_CATEGORY_MIN, `Kategori tes minimal ${ASSESSMENT_CATEGORY_MIN} karakter.`)
+    .max(ASSESSMENT_CATEGORY_MAX, `Kategori tes maksimal ${ASSESSMENT_CATEGORY_MAX} karakter.`),
+  skillTag: optionalText(
+    ASSESSMENT_SKILL_TAG_MAX,
+    `Tag keahlian maksimal ${ASSESSMENT_SKILL_TAG_MAX} karakter.`,
+  ),
+  description: z
+    .string()
+    .trim()
+    .min(
+      ASSESSMENT_DESCRIPTION_MIN,
+      `Deskripsi tes minimal ${ASSESSMENT_DESCRIPTION_MIN} karakter.`,
+    )
+    .max(
+      ASSESSMENT_DESCRIPTION_MAX,
+      `Deskripsi tes maksimal ${ASSESSMENT_DESCRIPTION_MAX} karakter.`,
+    ),
+  durationMinutes: durationMinutesField,
+  passingScore: passingScoreField,
+};
+
 export const createAssessmentSchema = z
   .object({
-    title: z
-      .string()
-      .trim()
-      .min(ASSESSMENT_TITLE_MIN, `Judul tes minimal ${ASSESSMENT_TITLE_MIN} karakter.`)
-      .max(ASSESSMENT_TITLE_MAX, `Judul tes maksimal ${ASSESSMENT_TITLE_MAX} karakter.`),
-    category: z
-      .string()
-      .trim()
-      .min(ASSESSMENT_CATEGORY_MIN, `Kategori tes minimal ${ASSESSMENT_CATEGORY_MIN} karakter.`)
-      .max(ASSESSMENT_CATEGORY_MAX, `Kategori tes maksimal ${ASSESSMENT_CATEGORY_MAX} karakter.`),
-    skillTag: optionalText(
-      ASSESSMENT_SKILL_TAG_MAX,
-      `Tag keahlian maksimal ${ASSESSMENT_SKILL_TAG_MAX} karakter.`,
-    ),
-    description: z
-      .string()
-      .trim()
-      .min(
-        ASSESSMENT_DESCRIPTION_MIN,
-        `Deskripsi tes minimal ${ASSESSMENT_DESCRIPTION_MIN} karakter.`,
-      )
-      .max(
-        ASSESSMENT_DESCRIPTION_MAX,
-        `Deskripsi tes maksimal ${ASSESSMENT_DESCRIPTION_MAX} karakter.`,
-      ),
-    durationMinutes: durationMinutesField,
-    passingScore: passingScoreField,
+    ...assessmentMetadataFields,
     status: z
       .string()
       .trim()
@@ -203,15 +214,116 @@ export const createAssessmentSchema = z
     }
   });
 
+export const updateAssessmentSchema = z.object({
+  ...assessmentMetadataFields,
+  status: z
+    .string()
+    .trim()
+    .refine(
+      (value): value is AssessmentStatus =>
+        (ASSESSMENT_STATUSES as readonly string[]).includes(value),
+      { message: "Status tes harus draf, terbit, atau arsip." },
+    ),
+});
+
+export const submitAssessmentAttemptSchema = z
+  .object({
+    answers: z
+      .array(
+        z.object({
+          questionId: z
+            .string()
+            .trim()
+            .regex(UUID_PATTERN, "Format ID soal tidak valid."),
+          selectedOptionId: z
+            .string()
+            .trim()
+            .regex(UUID_PATTERN, "Format ID pilihan jawaban tidak valid.")
+            .nullable(),
+        }),
+      )
+      .min(1, "Pilih jawaban untuk minimal satu soal sebelum mengirim."),
+  })
+  .superRefine((payload, ctx) => {
+    const seen = new Set<string>();
+    for (const answer of payload.answers) {
+      if (seen.has(answer.questionId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["answers"],
+          message: "Terdapat jawaban ganda untuk soal yang sama.",
+        });
+        return;
+      }
+      seen.add(answer.questionId);
+    }
+  });
+
+export const recalculateAssessmentResultsSchema = z.object({
+  attemptId: z
+    .string()
+    .trim()
+    .regex(UUID_PATTERN, "Format ID percobaan tidak valid.")
+    .nullish()
+    .transform((value) => (value && value.length > 0 ? value : null)),
+});
+
+export const CERTIFICATE_REVOKE_REASON_MIN = 3;
+export const CERTIFICATE_REVOKE_REASON_MAX = 500;
+
+export const updateCertificateStatusSchema = z
+  .object({
+    status: z
+      .string()
+      .trim()
+      .refine(
+        (value): value is CertificateStatus =>
+          (CERTIFICATE_STATUSES as readonly string[]).includes(value),
+        { message: "Status sertifikat harus aktif atau dicabut." },
+      ),
+    reason: optionalText(
+      CERTIFICATE_REVOKE_REASON_MAX,
+      `Alasan pencabutan maksimal ${CERTIFICATE_REVOKE_REASON_MAX} karakter.`,
+    ),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      value.status === "revoked" &&
+      (!value.reason || value.reason.length < CERTIFICATE_REVOKE_REASON_MIN)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reason"],
+        message: `Alasan pencabutan wajib diisi minimal ${CERTIFICATE_REVOKE_REASON_MIN} karakter.`,
+      });
+    }
+  });
+
 export const addAssessmentQuestionSchema = assessmentQuestionInputSchema;
 
 export type CreateAssessmentInput = z.infer<typeof createAssessmentSchema>;
+export type UpdateAssessmentInput = z.infer<typeof updateAssessmentSchema>;
 export type AssessmentQuestionInput = z.infer<typeof assessmentQuestionInputSchema>;
 export type AssessmentOptionInput = z.infer<typeof assessmentOptionInputSchema>;
+export type SubmitAssessmentAttemptInput = z.infer<typeof submitAssessmentAttemptSchema>;
+export type RecalculateAssessmentResultsInput = z.infer<typeof recalculateAssessmentResultsSchema>;
+export type UpdateCertificateStatusInput = z.infer<typeof updateCertificateStatusSchema>;
+
+function validateUuidField(id: string, entityLabel: string): string | null {
+  const trimmed = id.trim();
+  if (trimmed.length === 0) return `ID ${entityLabel} wajib diisi.`;
+  if (!UUID_PATTERN.test(trimmed)) return `Format ID ${entityLabel} tidak valid.`;
+  return null;
+}
 
 export function validateAssessmentId(id: string): string | null {
-  const trimmed = id.trim();
-  if (trimmed.length === 0) return "ID tes kompetensi wajib diisi.";
-  if (!UUID_PATTERN.test(trimmed)) return "Format ID tes kompetensi tidak valid.";
-  return null;
+  return validateUuidField(id, "tes kompetensi");
+}
+
+export function validateAttemptId(id: string): string | null {
+  return validateUuidField(id, "percobaan asesmen");
+}
+
+export function validateCertificateId(id: string): string | null {
+  return validateUuidField(id, "sertifikat");
 }
