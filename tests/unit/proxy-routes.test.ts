@@ -18,6 +18,7 @@ describe("public vs protected paths", () => {
     expect(isProtectedPath("/dashboard/company/register")).toBe(true);
     expect(isProtectedPath("/recruiter/applications")).toBe(true);
     expect(isProtectedPath("/admin/users")).toBe(true);
+    expect(isProtectedPath("/admin/assessments")).toBe(true);
   });
 
   it("does not treat a lookalike prefix as protected", () => {

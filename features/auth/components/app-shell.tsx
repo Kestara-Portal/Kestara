@@ -58,13 +58,15 @@ function getSidebarItems(role: CurrentUser["role"]): SidebarItem[] {
       { href: "/admin/users", label: "Kelola Pengguna" },
       { href: "/admin/companies", label: "Kelola Perusahaan" },
       { href: "/admin/learning", label: "Kelola Materi" },
+      { href: "/admin/assessments", label: "Kelola Asesmen" },
     );
   }
 
-  items.push(
-    { label: "Asesmen Karier" },
-    { href: "/komunitas", label: "Komunitas" },
-  );
+  if (role !== "admin") {
+    items.push({ label: "Asesmen Karier" });
+  }
+
+  items.push({ href: "/komunitas", label: "Komunitas" });
 
   return items;
 }
