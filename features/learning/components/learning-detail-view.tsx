@@ -9,9 +9,16 @@ import { AppShell } from "@/features/auth/server";
 import { getCurrentUser } from "@/features/auth/server";
 import { AppError } from "@/lib/utils/errors";
 
-import { contentTypeLabel, formatLearningDate, type LearningMaterialDetail } from "../dto";
+import {
+  contentTypeLabel,
+  formatLearningDate,
+  type LearningMaterialDetail,
+  type LearningProgressStatus,
+} from "../dto";
 import { getPublishedMaterial } from "../read-service";
+import { getLearningProgressForUser } from "../service";
 import { LearningMaterialContent } from "./learning-material-content";
+import { LearningProgressPanel } from "./learning-progress-panel";
 
 export const metadata: Metadata = {
   title: "Materi Pelatihan",
@@ -80,7 +87,9 @@ async function DetailContent({ materialId }: { materialId: string }) {
   }
 
   let material: LearningMaterialDetail | null = null;
+  let progressStatus: LearningProgressStatus | null = null;
   let loadError: string | null = null;
+  let progressError: string | null = null;
   try {
     material = await getPublishedMaterial(materialId);
   } catch (error) {
@@ -91,12 +100,32 @@ async function DetailContent({ materialId }: { materialId: string }) {
       error instanceof AppError ? error.message : "Materi gagal dimuat. Coba muat ulang halaman.";
   }
 
+  if (material && user.role === "jobseeker") {
+    try {
+      const progress = await getLearningProgressForUser(user.id, material.id);
+      progressStatus = progress?.status ?? "not_started";
+    } catch (error) {
+      progressError =
+        error instanceof AppError
+          ? error.message
+          : "Progres belajar gagal dimuat. Coba muat ulang halaman.";
+    }
+  }
+
   return (
     <AppShell user={user} title="Materi Pelatihan" activePath={ACTIVE_PATH}>
       <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <BackLink />
         {loadError ? <Alert tone="error">{loadError}</Alert> : null}
-        {material ? <MaterialArticle material={material} /> : null}
+        {material ? (
+          <>
+            {progressError ? <Alert tone="error">{progressError}</Alert> : null}
+            {progressStatus ? (
+              <LearningProgressPanel materialId={material.id} initialStatus={progressStatus} />
+            ) : null}
+            <MaterialArticle material={material} />
+          </>
+        ) : null}
       </main>
     </AppShell>
   );

@@ -6,6 +6,13 @@
 export const LEARNING_CONTENT_TYPES = ["article", "video", "module"] as const;
 export type LearningContentType = (typeof LEARNING_CONTENT_TYPES)[number];
 
+export const LEARNING_PROGRESS_STATUSES = [
+  "not_started",
+  "in_progress",
+  "completed",
+] as const;
+export type LearningProgressStatus = (typeof LEARNING_PROGRESS_STATUSES)[number];
+
 export const LEARNING_CONTENT_TYPE_LABELS: Record<LearningContentType, string> = {
   article: "Artikel",
   video: "Video",
@@ -43,12 +50,30 @@ export function isLearningContentType(value: unknown): value is LearningContentT
   );
 }
 
+export function isLearningProgressStatus(value: unknown): value is LearningProgressStatus {
+  return (
+    typeof value === "string" &&
+    (LEARNING_PROGRESS_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+export function learningProgressLabel(status: LearningProgressStatus): string {
+  switch (status) {
+    case "not_started":
+      return "Belum Dimulai";
+    case "in_progress":
+      return "Sedang Dipelajari";
+    case "completed":
+      return "Selesai / Lulus";
+  }
+}
+
 export function contentTypeLabel(type: LearningContentType): string {
   return LEARNING_CONTENT_TYPE_LABELS[type];
 }
 
 /**
- * Tautan media hanya boleh https dan harus punya nama host publik. Nilai lain
+ * Tautan media hanya boleh http(s) dan harus punya nama host publik. Nilai lain
  * (javascript:, data:, tautan lokal) ditolak sebelum disimpan atau dirender.
  */
 export function isAllowedMediaUrl(raw: string): boolean {
@@ -59,7 +84,7 @@ export function isAllowedMediaUrl(raw: string): boolean {
     return false;
   }
 
-  if (url.protocol !== "https:") return false;
+  if (url.protocol !== "https:" && url.protocol !== "http:") return false;
   if (url.username.length > 0 || url.password.length > 0) return false;
 
   const host = url.hostname.toLowerCase();
@@ -161,6 +186,16 @@ export interface LearningMaterialSummary {
 export interface LearningMaterialDetail extends LearningMaterialSummary {
   contentBody: string | null;
   mediaUrl: string | null;
+}
+
+export interface LearningProgressRecord {
+  userId: string;
+  userName: string;
+  status: LearningProgressStatus;
+  startedAt: string | null;
+  completedAt: string | null;
+  lastActivityAt: string;
+  updatedAt: string;
 }
 
 export interface LearningCatalogue {

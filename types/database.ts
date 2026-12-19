@@ -224,3 +224,23 @@ export interface ForumPostRow {
   created_at: string;
   updated_at: string;
 }
+
+export const LEARNING_PROGRESS_STATUSES = [
+  "not_started",
+  "in_progress",
+  "completed",
+] as const;
+
+export type LearningProgressStatus = (typeof LEARNING_PROGRESS_STATUSES)[number];
+
+export interface LearningProgressRow {
+  id: string;
+  user_id: string;
+  training_material_id: string;
+  status: LearningProgressStatus;
+  started_at: string | null;
+  completed_at: string | null;
+  last_activity_at: string;
+  created_at: string;
+  updated_at: string;
+}

@@ -39,7 +39,7 @@ One module = one Epic. Each CRUD operation (Create, Read, Update, Delete) is a s
 - Target backend: Supabase PostgreSQL, Auth, Storage, RLS.
 - Supabase status: project created and confirmed by Project Owner (ref `yzactdxbzzuskdfituzx`). Local migrations include KP-100 mentorship scheduling; remote migrations have **not** been applied.
 - Migration strategy: full migration. Do not remove legacy stack until replacement and regression tests pass.
-- Current implementation facts: E01 foundation, KP-35 company/job authorization, KP-84/KP-88 learning materials, KP-100 mentorship scheduling, forum features, and KP-104 schedule/forum reads have local code. DB/RLS integration tests require an isolated Supabase instance.
+- Current implementation facts: E01 foundation, KP-35 company/job authorization, KP-84/KP-88 learning materials, KP-92 per-user learning progress, KP-100 mentorship scheduling, forum features, and KP-104 schedule/forum reads have local code. DB/RLS integration tests require an isolated Supabase instance.
 
 ## Feature Boundaries and KP-100 / KP-104
 
@@ -52,6 +52,8 @@ One module = one Epic. Each CRUD operation (Create, Read, Update, Delete) is a s
 - Forum owner: `features/forum/`. KP-104 uses `GET /api/forum/discussions/recent` for published message previews and links to `/komunitas/[id]`; existing forum RLS and `forum_author_names` remain the data boundary.
 - Forum discussions appear alongside the mentorship schedule, not linked to individual sessions. No database migration or `forum_topic_id` was added.
 - KP-100/KP-104 do not implement mentorship approval/status updates, cancellation, rescheduling, notes, or private session messaging.
+- KP-92 adds `public.learning_progress`: a missing row means `not_started`, opening a published module records `in_progress`, and the learner marks `completed` explicitly. Admin may manage stored progress; completion does not imply a calculated score or percentage.
+- Learning content updates require non-empty text and an http(s) URL. Admin writes use `/api/admin/learning/*`; learner activity uses `/api/learning/*/progress`.
 
 ## Design
 
@@ -75,7 +77,7 @@ One module = one Epic. Each CRUD operation (Create, Read, Update, Delete) is a s
 - Matching formula and weights.
 - Affirmative-action implementation.
 - Company/recruiter authorization.
-- Learning progress semantics.
+- Learning progress scoring and certificate semantics; KP-92 defines only the three activity states and no percentage score.
 - Assessment scoring/certificates.
 - Mentorship messaging, approval/update, cancellation, rescheduling, and retention rules.
 - Data deletion and retention.

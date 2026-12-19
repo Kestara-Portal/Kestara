@@ -4,7 +4,9 @@ import {
   LEARNING_CATEGORY_MAX,
   isAllowedMediaUrl,
   isLearningContentType,
+  isLearningProgressStatus,
   type LearningContentType,
+  type LearningProgressStatus,
 } from "./dto";
 
 /**
@@ -75,7 +77,7 @@ export const trainingMaterialSchema = z
       LEARNING_MEDIA_URL_MAX,
       `Tautan media maksimal ${LEARNING_MEDIA_URL_MAX} karakter.`,
     ).refine((value) => value === null || isAllowedMediaUrl(value), {
-      message: "Tautan media harus alamat https yang valid, tanpa tautan lokal.",
+      message: "Tautan media harus alamat http:// atau https:// yang valid, tanpa tautan lokal.",
     }),
     category: optionalText(
       LEARNING_CATEGORY_MAX,
@@ -118,7 +120,46 @@ export const trainingMaterialSchema = z
     }
   });
 
+export const trainingMaterialUpdateSchema = trainingMaterialSchema.superRefine((value, ctx) => {
+  if (!value.contentBody || value.contentBody.trim().length < LEARNING_BODY_MIN) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["contentBody"],
+      message: `Isi materi wajib diisi minimal ${LEARNING_BODY_MIN} karakter.`,
+    });
+  }
+  if (!value.mediaUrl) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["mediaUrl"],
+      message: "Tautan materi wajib diisi dengan alamat http:// atau https:// yang valid.",
+    });
+  }
+});
+
+const learningProgressStatusSchema = z.string().refine(isLearningProgressStatus, {
+  message: "Status progres harus Belum Dimulai, Sedang Dipelajari, atau Selesai / Lulus.",
+});
+
+export const adminLearningProgressSchema = z.object({
+  userId: z.string().trim().uuid("ID pengguna tidak valid."),
+  status: learningProgressStatusSchema,
+});
+
+export const userLearningProgressSchema = z.object({
+  status: z
+    .string()
+    .refine(
+      (value): value is Exclude<LearningProgressStatus, "not_started"> =>
+        value === "in_progress" || value === "completed",
+      {
+        message: "Aktivitas harus Sedang Dipelajari atau Selesai / Lulus.",
+      },
+    ),
+});
+
 export type TrainingMaterialInput = z.infer<typeof trainingMaterialSchema>;
+export type LearningProgressInput = z.infer<typeof adminLearningProgressSchema>;
 
 export function validateLearningId(id: string): string | null {
   const value = id.trim();
