@@ -12,7 +12,7 @@ import {
   setTrainingMaterialPublished,
   updateTrainingMaterial,
 } from "./service";
-import { trainingMaterialSchema, validateLearningId } from "./validations";
+import { trainingMaterialUpdateSchema, trainingMaterialSchema, validateLearningId } from "./validations";
 
 /**
  * KP-84: aksi server pengelolaan materi pelatihan.
@@ -90,7 +90,7 @@ export async function updateTrainingMaterialAction(
     const idError = validateLearningId(id);
     if (idError) return failure(idError, { id: idError });
 
-    const parsed = trainingMaterialSchema.safeParse(input);
+    const parsed = trainingMaterialUpdateSchema.safeParse(input);
     if (!parsed.success) {
       return failure("Periksa kembali isian materi Anda.", zodFieldErrors(parsed.error));
     }
