@@ -3,7 +3,7 @@
 > **Status:** Draft blueprint reconciled against implemented local migrations through KP-100 and forum reads through KP-104
 > **Target:** Supabase PostgreSQL
 > **Scope:** Initial entity inventory and schema conventions for all eight modules
-> **Implementation status (2026-12-14):** E01, the KP-35 subset of E02, KP-84/KP-88 learning content, KP-100 mentorship scheduling, and the forum work through KP-128 have local migrations in `supabase/migrations/`. Remote migrations have **not** been applied. Other requirements may remain proposed; see their feature and migration status before implementation.
+> **Implementation status (2026-12-14):** E01, the KP-35 subset of E02, KP-84/KP-88 learning content, KP-92 learning progress, KP-96 learning-material soft deletion, KP-100 mentorship scheduling, and the forum work through KP-128 have local migrations in `supabase/migrations/`. Remote migrations have **not** been applied. Other requirements may remain proposed; see their feature and migration status before implementation.
 
 ## 1. How to Read This Blueprint
 
@@ -207,9 +207,9 @@ The blind-profile allowlist, matching score, and identity reveal conditions are 
 
 Support PBI-03.
 
-### `public.training_materials` (implemented, KP-84 / KP-88)
+### `public.training_materials` (implemented, KP-84 / KP-88 / KP-96)
 
-Columns: `id`, `title`, `summary`, `content_type` (`article` | `video` | `module`), `content_body`, `media_url`, `category`, `skill_tag`, `estimated_minutes`, `is_published`, `created_by`, `created_at`, `updated_at`.
+Columns: `id`, `title`, `summary`, `content_type` (`article` | `video` | `module`), `content_body`, `media_url`, `category`, `skill_tag`, `estimated_minutes`, `is_published`, `created_by`, `created_at`, `updated_at`, `deleted_at`, and `deleted_by`.
 
 - `content_type = 'video'` requires `media_url`; `article` and `module` require `content_body`.
 - `media_url` must be an http or https URL with a public host. Only YouTube and Vimeo HTTPS links are embedded; other hosts open as a normal external link.
@@ -217,6 +217,8 @@ Columns: `id`, `title`, `summary`, `content_type` (`article` | `video` | `module
 - New rows default to `is_published = false`, so a create action always lands in the draft state described by E03-C.
 - `content_body` is plain text and is rendered as paragraphs, never as HTML.
 - `estimated_minutes` is nullable: null means the duration was not stated, not zero.
+- KP-96 archives material by setting `deleted_at` and `deleted_by` and clearing `is_published`; it does not delete the row. Public reads require `is_published = true` and `deleted_at IS NULL`, while Admin management queries show active rows only.
+- `learning_progress.training_material_id` remains intact for archived rows. `public.get_my_learning_history()` returns only the caller's progress, material title, state, and activity timestamps, allowing history to show an archive badge without returning archived content or links.
 
 ### `public.learning_progress` (implemented, KP-92)
 
@@ -227,6 +229,7 @@ Columns: `id`, `user_id`, `training_material_id`, `status`, `started_at`, `compl
 - No percentage or completion score is inferred. `completed` means the learner explicitly marked the material complete.
 - Foreign keys restrict account and material deletion while progress history exists, rather than silently deleting it.
 - The additive schema, grants, and policies are defined in `20261214120000_kp92_learning_progress.sql`; migrations remain local until separately applied.
+- KP-96 adds archive metadata, active-material indexes and the caller-scoped history RPC in `20261214130000_kp96_soft_delete_learning_materials.sql`. The migration is local and has not been applied remotely.
 
 ## 7. Skill Assessment Tables
 

@@ -29,6 +29,7 @@ import {
   setTrainingMaterialPublishedAction,
   updateTrainingMaterialAction,
 } from "@/features/learning/actions";
+import { listTrainingMaterialsForAdmin } from "@/features/learning/service";
 
 /**
  * KP-84: aksi server hanya boleh berjalan untuk admin, dan aktor selalu berasal
@@ -77,11 +78,42 @@ function insertClient(result: Result) {
 
 function writeClient(result: Result) {
   const maybeSingle = vi.fn().mockResolvedValue(result);
-  const select = vi.fn(() => ({ maybeSingle }));
-  const eq = vi.fn(() => ({ select }));
-  const update = vi.fn(() => ({ eq }));
-  const remove = vi.fn(() => ({ eq }));
-  return { from: vi.fn(() => ({ update, delete: remove })), update, delete: remove, eq, select };
+  const query = { maybeSingle } as {
+    maybeSingle: typeof maybeSingle;
+    select?: ReturnType<typeof vi.fn>;
+    eq?: ReturnType<typeof vi.fn>;
+    is?: ReturnType<typeof vi.fn>;
+  };
+  query.select = vi.fn(() => query);
+  query.eq = vi.fn(() => query);
+  query.is = vi.fn(() => query);
+  const update = vi.fn(() => query);
+  const remove = vi.fn(() => ({ eq: vi.fn(() => query) }));
+  return {
+    from: vi.fn(() => ({ update, delete: remove })),
+    update,
+    delete: remove,
+    eq: query.eq,
+    is: query.is,
+    select: query.select,
+  };
+}
+
+function adminListClient(result: Result) {
+  const query: Record<string, unknown> = {};
+  query.is = vi.fn(() => query);
+  query.order = vi.fn(() => query);
+  query.then = (onFulfilled: unknown, onRejected: unknown) =>
+    Promise.resolve(result).then(
+      onFulfilled as (value: unknown) => unknown,
+      onRejected as (reason: unknown) => unknown,
+    );
+  return {
+    from: vi.fn(() => ({
+      select: vi.fn(() => query),
+    })),
+    query,
+  };
 }
 
 beforeEach(() => {
@@ -238,14 +270,24 @@ describe("setTrainingMaterialPublishedAction", () => {
 });
 
 describe("deleteTrainingMaterialAction", () => {
-  it("deletes for an admin and reports success", async () => {
+  it("archives for an admin and retains learner history", async () => {
     requireRoleMock.mockResolvedValue({ id: ADMIN_ID, role: "admin" });
-    createClientMock.mockResolvedValue(writeClient({ data: { id: MATERIAL_ID }, error: null }));
+    const client = writeClient({ data: { id: MATERIAL_ID }, error: null });
+    createClientMock.mockResolvedValue(client);
 
     const result = await deleteTrainingMaterialAction(MATERIAL_ID);
 
     expect(result.ok).toBe(true);
-    expect(result.message).toBe("Materi berhasil dihapus.");
+    expect(result.message).toContain("Riwayat belajar pengguna tetap tersimpan");
+    expect(client.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        is_published: false,
+        deleted_at: expect.any(String),
+        deleted_by: ADMIN_ID,
+      }),
+    );
+    expect(client.delete).not.toHaveBeenCalled();
+    expect(client.is).toHaveBeenCalledWith("deleted_at", null);
   });
 
   it("denies a non-admin caller", async () => {
@@ -257,5 +299,18 @@ describe("deleteTrainingMaterialAction", () => {
 
     expect(result.ok).toBe(false);
     expect(createClientMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("listTrainingMaterialsForAdmin", () => {
+  it("queries active materials only", async () => {
+    const client = adminListClient({ data: [row], error: null });
+    createClientMock.mockResolvedValue(client);
+
+    const materials = await listTrainingMaterialsForAdmin();
+
+    expect(client.query.is).toHaveBeenCalledWith("deleted_at", null);
+    expect(materials).toHaveLength(1);
+    expect(materials[0].id).toBe(MATERIAL_ID);
   });
 });

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   requireRole: vi.fn(),
   updateTrainingMaterial: vi.fn(),
+  deleteTrainingMaterial: vi.fn(),
   saveLearningProgress: vi.fn(),
   getPublishedMaterial: vi.fn(),
 }));
@@ -25,13 +26,14 @@ vi.mock("@/features/learning/server", async () => {
   return {
     ...validations,
     updateTrainingMaterial: mocks.updateTrainingMaterial,
+    deleteTrainingMaterial: mocks.deleteTrainingMaterial,
     saveLearningProgress: mocks.saveLearningProgress,
     getPublishedMaterial: mocks.getPublishedMaterial,
   };
 });
 
 import { AuthError } from "@/features/auth/server";
-import { PUT } from "@/app/api/admin/learning/[id]/route";
+import { DELETE, PUT } from "@/app/api/admin/learning/[id]/route";
 import { PATCH as patchAdminProgress } from "@/app/api/admin/learning/[id]/progress/route";
 import { PATCH as patchUserProgress } from "@/app/api/learning/[id]/progress/route";
 
@@ -63,6 +65,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireRole.mockResolvedValue({ id: USER_ID, role: "admin" });
   mocks.updateTrainingMaterial.mockResolvedValue({ id: MATERIAL_ID, title: "Updated" });
+  mocks.deleteTrainingMaterial.mockResolvedValue(undefined);
   mocks.saveLearningProgress.mockResolvedValue({
     user_id: USER_ID,
     training_material_id: MATERIAL_ID,
@@ -107,6 +110,69 @@ describe("PUT /api/admin/learning/[id]", () => {
       mediaUrl: validEdit.mediaUrl,
     }));
     await expect(response.json()).resolves.toMatchObject({ data: { material: { title: "Updated" } } });
+  });
+});
+
+describe("DELETE /api/admin/learning/[id]", () => {
+  it("requires an authenticated Admin before deleting", async () => {
+    mocks.requireRole.mockRejectedValue(
+      new AuthError("Anda harus masuk terlebih dahulu.", "UNAUTHENTICATED"),
+    );
+
+    const response = await DELETE(new Request("http://localhost/api/admin/learning"), context);
+
+    expect(response.status).toBe(401);
+    expect(mocks.deleteTrainingMaterial).not.toHaveBeenCalled();
+  });
+
+  it("denies a signed-in non-Admin before deleting", async () => {
+    mocks.requireRole.mockRejectedValue(
+      new AuthError("Anda tidak memiliki akses untuk tindakan ini.", "FORBIDDEN"),
+    );
+
+    const response = await DELETE(
+      new Request(`http://localhost/api/admin/learning/${MATERIAL_ID}`, { method: "DELETE" }),
+      context,
+    );
+
+    expect(response.status).toBe(403);
+    expect(mocks.deleteTrainingMaterial).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed material identifier", async () => {
+    const response = await DELETE(
+      new Request("http://localhost/api/admin/learning/bad", { method: "DELETE" }),
+      { params: Promise.resolve({ id: "bad" }) },
+    );
+
+    expect(response.status).toBe(400);
+    expect(mocks.deleteTrainingMaterial).not.toHaveBeenCalled();
+  });
+
+  it("soft-deletes the material as the authenticated Admin", async () => {
+    const response = await DELETE(
+      new Request(`http://localhost/api/admin/learning/${MATERIAL_ID}`, { method: "DELETE" }),
+      context,
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.requireRole).toHaveBeenCalledWith(["admin"]);
+    expect(mocks.deleteTrainingMaterial).toHaveBeenCalledWith(MATERIAL_ID, USER_ID);
+    await expect(response.json()).resolves.toMatchObject({ data: { deleted: true } });
+  });
+
+  it("returns not-found when the material is already archived", async () => {
+    const { AppError } = await import("@/lib/utils/errors");
+    mocks.deleteTrainingMaterial.mockRejectedValue(
+      new AppError("Materi tidak ditemukan atau sudah dihapus.", "NOT_FOUND", 404),
+    );
+
+    const response = await DELETE(
+      new Request(`http://localhost/api/admin/learning/${MATERIAL_ID}`, { method: "DELETE" }),
+      context,
+    );
+
+    expect(response.status).toBe(404);
   });
 });
 

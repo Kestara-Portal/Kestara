@@ -4,7 +4,11 @@ const { createClientMock } = vi.hoisted(() => ({ createClientMock: vi.fn() }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 
-import { getPublishedMaterial, getPublishedMaterials } from "@/features/learning/read-service";
+import {
+  getMyLearningHistory,
+  getPublishedMaterial,
+  getPublishedMaterials,
+} from "@/features/learning/read-service";
 import { AppError } from "@/lib/utils/errors";
 
 /**
@@ -24,7 +28,7 @@ function client(results: QueryResult[]) {
 
   function make() {
     const query: Record<string, unknown> = {};
-    for (const method of ["select", "eq", "or", "not", "order"]) {
+    for (const method of ["select", "eq", "is", "or", "not", "order"]) {
       query[method] = (...args: unknown[]) => {
         calls.push({ method, args });
         return query;
@@ -46,6 +50,11 @@ function client(results: QueryResult[]) {
       return make();
     },
   };
+}
+
+function historyClient(data: unknown, error: { code?: string } | null = null) {
+  const rpc = vi.fn().mockResolvedValue({ data, error });
+  return { rpc };
 }
 
 const articleRow = {
@@ -79,6 +88,8 @@ describe("getPublishedMaterials", () => {
     const catalogue = await getPublishedMaterials({});
 
     expect(supabase.calls).toContainEqual({ method: "eq", args: ["is_published", true] });
+    expect(supabase.calls).toContainEqual({ method: "is", args: ["deleted_at", null] });
+    expect(supabase.calls.filter((call) => call.method === "is")).toHaveLength(2);
     expect(catalogue.total).toBe(1);
     expect(catalogue.items[0]).toMatchObject({
       id: MATERIAL_ID,
@@ -125,6 +136,34 @@ describe("getPublishedMaterials", () => {
     await expect(getPublishedMaterials({})).rejects.toMatchObject({
       status: 500,
       code: "TRAINING_MATERIAL_LOAD_FAILED",
+    });
+  });
+
+  describe("getMyLearningHistory", () => {
+    it("reads only the caller's progress and retains a soft-deleted title", async () => {
+      const rpc = historyClient([
+        {
+          training_material_id: MATERIAL_ID,
+          title: "Materi yang diarsipkan",
+          status: "completed",
+          last_activity_at: "2026-12-10T10:15:00Z",
+          completed_at: "2026-12-10T10:15:00Z",
+          deleted_at: "2026-12-12T10:15:00Z",
+        },
+      ]);
+      createClientMock.mockResolvedValue(rpc);
+
+      await expect(getMyLearningHistory()).resolves.toEqual([
+        {
+          materialId: MATERIAL_ID,
+          title: "Materi yang diarsipkan",
+          status: "completed",
+          lastActivityAt: "2026-12-10T10:15:00Z",
+          completedAt: "2026-12-10T10:15:00Z",
+          deletedAt: "2026-12-12T10:15:00Z",
+        },
+      ]);
+      expect(rpc.rpc).toHaveBeenCalledWith("get_my_learning_history");
     });
   });
 });

@@ -90,9 +90,9 @@ For every PBI:
 
 ### E03-D
 
-1. Given an Admin selects expired or irrelevant learning content, when deletion/archive is confirmed, then it is removed from the active learning catalogue according to the approved retention rule.
-2. Given a non-Admin attempts the operation, then access is denied.
-3. Existing learner progress is retained or handled according to the approved archival policy.
+1. Given an Admin selects expired or irrelevant learning content, when the Admin confirms the archive in the confirmation dialog, then the material is soft-deleted and removed from the active public catalogue.
+2. Given a non-Admin attempts the operation, then the system denies access.
+3. Existing `learning_progress` rows remain intact, and the learner can still see the historical title and progress status with a "Materi Dihapus / Diarsipkan" marker.
 
 ### E04-C
 

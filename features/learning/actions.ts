@@ -124,13 +124,13 @@ export async function setTrainingMaterialPublishedAction(
 }
 
 export async function deleteTrainingMaterialAction(id: string): Promise<LearningActionResult> {
-  return runAdminAction(async () => {
+  return runAdminAction(async (userId) => {
     const idError = validateLearningId(id);
     if (idError) return failure(idError, { id: idError });
 
-    await deleteTrainingMaterial(id);
+    await deleteTrainingMaterial(id, userId);
     refreshLearningPaths(id);
 
-    return success("Materi berhasil dihapus.");
+    return success("Modul berhasil diarsipkan. Riwayat belajar pengguna tetap tersimpan.");
   });
 }

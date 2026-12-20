@@ -22,7 +22,7 @@ import type { TrainingMaterialInput } from "./validations";
  */
 
 const SELECT_COLUMNS =
-  "id, title, summary, content_type, content_body, media_url, category, skill_tag, estimated_minutes, is_published, created_by, created_at, updated_at";
+  "id, title, summary, content_type, content_body, media_url, category, skill_tag, estimated_minutes, is_published, created_by, created_at, updated_at, deleted_at, deleted_by";
 
 function toWriteError(code: string | undefined, fallbackMessage: string): AppError {
   // 42501: RLS menolak peran pemanggil.
@@ -72,6 +72,7 @@ export async function listTrainingMaterialsForAdmin(): Promise<LearningMaterialS
   const { data, error } = await supabase
     .from("training_materials")
     .select(SELECT_COLUMNS)
+    .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false });
 
@@ -89,6 +90,7 @@ export async function getTrainingMaterialForAdmin(id: string): Promise<LearningM
     .from("training_materials")
     .select(SELECT_COLUMNS)
     .eq("id", id)
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) {
@@ -132,6 +134,7 @@ export async function updateTrainingMaterial(
     .from("training_materials")
     .update(toRowPayload(input))
     .eq("id", id)
+    .is("deleted_at", null)
     .select(SELECT_COLUMNS)
     .maybeSingle();
 
@@ -157,6 +160,7 @@ export async function setTrainingMaterialPublished(
     .from("training_materials")
     .update({ is_published: isPublished })
     .eq("id", id)
+    .is("deleted_at", null)
     .select("id")
     .maybeSingle();
 
@@ -170,29 +174,27 @@ export async function setTrainingMaterialPublished(
   }
 }
 
-export async function deleteTrainingMaterial(id: string): Promise<void> {
+export async function deleteTrainingMaterial(id: string, deletedBy: string): Promise<void> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("training_materials")
-    .delete()
+    .update({
+      is_published: false,
+      deleted_at: new Date().toISOString(),
+      deleted_by: deletedBy,
+    })
     .eq("id", id)
+    .is("deleted_at", null)
     .select("id")
     .maybeSingle();
 
   if (error) {
     console.error("deleteTrainingMaterial gagal:", error.code);
-    if (error.code === "23503") {
-      throw new AppError(
-        "Materi memiliki riwayat progres belajar dan tidak dapat dihapus.",
-        "CONFLICT",
-        409,
-      );
-    }
-    throw toWriteError(error.code, "Materi belum dapat dihapus.");
+    throw toWriteError(error.code, "Materi belum dapat diarsipkan.");
   }
 
   if (!data) {
-    throw new AppError("Materi tidak ditemukan.", "NOT_FOUND", 404);
+    throw new AppError("Materi tidak ditemukan atau sudah dihapus.", "NOT_FOUND", 404);
   }
 }
 

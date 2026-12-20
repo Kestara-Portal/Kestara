@@ -3,8 +3,10 @@ import { AppError } from "@/lib/utils/errors";
 
 import {
   isLearningId,
+  isLearningProgressStatus,
   learningSearchPattern,
   normaliseLearningFilters,
+  type LearningHistoryEntry,
   toMaterialDetail,
   toMaterialSummary,
   type LearningCatalogue,
@@ -21,7 +23,7 @@ import {
  */
 
 const SELECT_COLUMNS =
-  "id, title, summary, content_type, content_body, media_url, category, skill_tag, estimated_minutes, is_published, created_by, created_at, updated_at";
+  "id, title, summary, content_type, content_body, media_url, category, skill_tag, estimated_minutes, is_published, created_by, created_at, updated_at, deleted_at, deleted_by";
 
 const LOAD_FAILED = "Materi pelatihan gagal dimuat.";
 
@@ -40,7 +42,8 @@ export async function getPublishedMaterials(params: {
   let query = supabase
     .from("training_materials")
     .select(SELECT_COLUMNS)
-    .eq("is_published", true);
+    .eq("is_published", true)
+    .is("deleted_at", null);
 
   if (filters.category) {
     query = query.eq("category", filters.category);
@@ -67,6 +70,7 @@ export async function getPublishedMaterials(params: {
     .from("training_materials")
     .select("category")
     .eq("is_published", true)
+    .is("deleted_at", null)
     .not("category", "is", null);
 
   if (categoryError) {
@@ -95,6 +99,7 @@ export async function getPublishedMaterial(id: string): Promise<LearningMaterial
     .select(SELECT_COLUMNS)
     .eq("id", id)
     .eq("is_published", true)
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) {
@@ -107,4 +112,41 @@ export async function getPublishedMaterial(id: string): Promise<LearningMaterial
   }
 
   return toMaterialDetail(row);
+}
+
+interface LearningHistoryRow {
+  training_material_id: string;
+  title: string;
+  status: string;
+  last_activity_at: string;
+  completed_at: string | null;
+  deleted_at: string | null;
+}
+
+export async function getMyLearningHistory(): Promise<LearningHistoryEntry[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_my_learning_history");
+
+  if (error) {
+    throw loadError(error.code);
+  }
+
+  return ((data ?? []) as unknown as LearningHistoryRow[]).map((row) => {
+    if (!isLearningProgressStatus(row.status)) {
+      throw new AppError(
+        "Riwayat belajar memuat status yang tidak valid.",
+        "INVALID_LEARNING_HISTORY",
+        500,
+      );
+    }
+
+    return {
+      materialId: row.training_material_id,
+      title: row.title,
+      status: row.status,
+      lastActivityAt: row.last_activity_at,
+      completedAt: row.completed_at,
+      deletedAt: row.deleted_at,
+    };
+  });
 }

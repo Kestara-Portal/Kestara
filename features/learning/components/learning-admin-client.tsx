@@ -174,7 +174,7 @@ export function LearningAdminClient({ materials }: { materials: LearningMaterial
                         setToDelete(material);
                       }}
                     >
-                      Hapus
+                      Hapus Modul
                     </Button>
                   </div>
                 </div>
@@ -197,10 +197,10 @@ export function LearningAdminClient({ materials }: { materials: LearningMaterial
 
       <Modal
         open={toDelete !== null}
-        title="Hapus materi ini?"
+        title="Hapus modul ini?"
         description={
           toDelete
-            ? `"${toDelete.title}" akan dihapus dari katalog materi. Tindakan ini tidak dapat dibatalkan.`
+            ? `"${toDelete.title}" akan diarsipkan dan dihapus dari katalog publik. Riwayat belajar pengguna tetap tersimpan.`
             : undefined
         }
         onClose={() => {
@@ -229,7 +229,7 @@ export function LearningAdminClient({ materials }: { materials: LearningMaterial
               loading={deleting}
               onClick={() => void handleDelete()}
             >
-              Hapus materi
+              Ya, Hapus Modul
             </Button>
           </div>
         </div>

@@ -225,6 +225,24 @@ export interface ForumPostRow {
   updated_at: string;
 }
 
+export interface TrainingMaterialRow {
+  id: string;
+  title: string;
+  summary: string;
+  content_type: string;
+  content_body: string | null;
+  media_url: string | null;
+  category: string | null;
+  skill_tag: string | null;
+  estimated_minutes: number | null;
+  is_published: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  deleted_by: string | null;
+}
+
 export const LEARNING_PROGRESS_STATUSES = [
   "not_started",
   "in_progress",

@@ -1,6 +1,6 @@
 # Kestara — Row Level Security (RLS) Blueprint
 
-> **Status:** Draft policy matrix; E01, KP-35, KP-100, and forum read policies are implemented locally, not applied remotely
+> **Status:** Draft policy matrix; E01, KP-35, KP-92, KP-96, KP-100, and forum read policies are implemented locally, not applied remotely
 > **Target:** Supabase PostgreSQL  
 > **Purpose:** Define row-level access expectations before writing SQL policies.
 
@@ -107,13 +107,15 @@ This matrix is a starting proposal. Final permissions must match approved PBI ac
 
 ### Micro-learning
 
-- `public.training_materials` is readable by authenticated users only when `is_published = true`.
-- Admin has full SELECT, INSERT, UPDATE and DELETE through `public.is_admin()`.
+- `public.training_materials` is readable by authenticated users only when `is_published = true` and `deleted_at IS NULL`. The Admin SELECT policy can still inspect archived rows.
+- Admin has SELECT, INSERT and UPDATE through `public.is_admin()`. Direct hard DELETE is revoked; archive is an Admin-only UPDATE of `deleted_at`, `deleted_by`, and `is_published`, so progress foreign keys and history remain intact.
 - `created_by` is set from the session and cannot be changed by an update (column-level GRANT).
 - `public.learning_progress` is readable by its owner and Admin. Users may insert or update only their own progress for published materials; Admin may insert, read, and update progress rows for any user.
+- `public.get_my_learning_history()` is a SECURITY DEFINER read path returning only the caller's own progress metadata and material title. It does not expose archived content or media URLs; archived records remain clearly marked in the learner's history.
 - Progress status is limited to `not_started`, `in_progress`, and `completed`. There is no percentage score. The learning feature records `in_progress` on the first material visit and `completed` only after the learner explicitly marks it complete.
 - Column grants prevent users from changing `user_id` or `training_material_id` after insertion. RLS policies enforce ownership and the published-material requirement; Admin policies use `public.is_admin()`.
 - KP-92 policies and grants are in `20261214120000_kp92_learning_progress.sql`. The migration is local and has not been applied remotely.
+- KP-96 archive policies, grants and the scoped history function are in `20261214130000_kp96_soft_delete_learning_materials.sql`. The migration is local and has not been applied remotely.
 
 ### Skill assessment
 

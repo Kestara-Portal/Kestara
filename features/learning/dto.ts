@@ -1,3 +1,5 @@
+import type { TrainingMaterialRow as DatabaseTrainingMaterialRow } from "@/types/database";
+
 /**
  * KP-84 / KP-88: bentuk data modul materi pelatihan. Aman dipakai di client:
  * tidak mengimpor modul server dan tidak menyimpan aturan akses.
@@ -34,7 +36,6 @@ export function learningSearchPattern(query: string): string {
     .trim();
   return `%${safe}%`;
 }
-
 
 const LEARNING_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -198,6 +199,15 @@ export interface LearningProgressRecord {
   updatedAt: string;
 }
 
+export interface LearningHistoryEntry {
+  materialId: string;
+  title: string;
+  status: LearningProgressStatus;
+  lastActivityAt: string;
+  completedAt: string | null;
+  deletedAt: string | null;
+}
+
 export interface LearningCatalogue {
   items: LearningMaterialSummary[];
   total: number;
@@ -206,21 +216,7 @@ export interface LearningCatalogue {
 }
 
 /** Baris mentah tabel public.training_materials. */
-export interface TrainingMaterialRow {
-  id: string;
-  title: string;
-  summary: string;
-  content_type: string;
-  content_body: string | null;
-  media_url: string | null;
-  category: string | null;
-  skill_tag: string | null;
-  estimated_minutes: number | null;
-  is_published: boolean;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-}
+export type TrainingMaterialRow = DatabaseTrainingMaterialRow;
 
 export function toMaterialSummary(row: TrainingMaterialRow): LearningMaterialSummary {
   return {

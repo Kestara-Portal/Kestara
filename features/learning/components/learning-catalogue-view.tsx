@@ -15,10 +15,13 @@ import { AppError } from "@/lib/utils/errors";
 import {
   contentTypeLabel,
   durationLabel,
+  formatLearningDate,
+  learningProgressLabel,
   type LearningCatalogue,
+  type LearningHistoryEntry,
   type LearningMaterialSummary,
 } from "../dto";
-import { getPublishedMaterials } from "../read-service";
+import { getMyLearningHistory, getPublishedMaterials } from "../read-service";
 
 export const metadata: Metadata = {
   title: "Materi Pelatihan",
@@ -85,6 +88,49 @@ function CatalogueList({ catalogue }: { catalogue: LearningCatalogue }) {
   );
 }
 
+function LearningHistory({ entries }: { entries: LearningHistoryEntry[] }) {
+  return (
+    <section
+      className="mb-8 rounded-2xl border border-line bg-white p-5"
+      aria-labelledby="learning-history-title"
+    >
+      <h2 id="learning-history-title" className="text-lg font-semibold text-foreground">
+        Riwayat belajar
+      </h2>
+      {entries.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">Aktivitas belajar Anda akan muncul di sini.</p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {entries.map((entry) => (
+            <li
+              key={entry.materialId}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3"
+            >
+              <div>
+                <p className="text-sm font-semibold text-foreground">{entry.title}</p>
+                <p className="mt-1 text-xs text-muted">
+                  Aktivitas terakhir{" "}
+                  {formatLearningDate(entry.lastActivityAt) ?? "belum tersedia"}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-dark">
+                  {learningProgressLabel(entry.status)}
+                </span>
+                {entry.deletedAt ? (
+                  <span className="rounded-full border border-control-border px-2.5 py-1 text-xs font-medium text-muted">
+                    Materi Dihapus / Diarsipkan
+                  </span>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function LearningCatalogueView({
   searchParams,
 }: {
@@ -115,6 +161,8 @@ async function CatalogueContent({ searchParams }: { searchParams: Promise<Search
 
   let catalogue: LearningCatalogue | null = null;
   let loadError: string | null = null;
+  let history: LearningHistoryEntry[] | null = null;
+  let historyError: string | null = null;
   try {
     catalogue = await getPublishedMaterials(params);
   } catch (error) {
@@ -122,6 +170,16 @@ async function CatalogueContent({ searchParams }: { searchParams: Promise<Search
       error instanceof AppError
         ? error.message
         : "Materi pelatihan gagal dimuat. Coba muat ulang halaman.";
+  }
+  if (user.role === "jobseeker") {
+    try {
+      history = await getMyLearningHistory();
+    } catch (error) {
+      historyError =
+        error instanceof AppError
+          ? error.message
+          : "Riwayat belajar gagal dimuat. Coba muat ulang halaman.";
+    }
   }
 
   const filters = catalogue?.filters ?? { query: "", category: null };
@@ -207,7 +265,11 @@ async function CatalogueContent({ searchParams }: { searchParams: Promise<Search
         {loadError ? (
           <Alert tone="error">{loadError}</Alert>
         ) : catalogue ? (
-          <CatalogueList catalogue={catalogue} />
+          <>
+            {historyError ? <Alert tone="error">{historyError}</Alert> : null}
+            {history ? <LearningHistory entries={history} /> : null}
+            <CatalogueList catalogue={catalogue} />
+          </>
         ) : null}
       </main>
     </AppShell>

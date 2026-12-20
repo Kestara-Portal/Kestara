@@ -1,6 +1,7 @@
 import { AuthError, requireRole } from "@/features/auth/server";
 import {
   trainingMaterialUpdateSchema,
+  deleteTrainingMaterial,
   updateTrainingMaterial,
   validateLearningId,
 } from "@/features/learning/server";
@@ -30,6 +31,30 @@ export async function PUT(
 
     const material = await updateTrainingMaterial(id, parsed.data);
     return jsonOk({ material });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return jsonError(
+        error.code,
+        error.message,
+        error.code === "UNAUTHENTICATED" ? 401 : 403,
+      );
+    }
+    return toRouteError(error);
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  try {
+    const admin = await requireRole(["admin"]);
+    const { id } = await context.params;
+    const idError = validateLearningId(id);
+    if (idError) return jsonError("VALIDATION_ERROR", idError, 400, { id: idError });
+
+    await deleteTrainingMaterial(id, admin.id);
+    return jsonOk({ deleted: true });
   } catch (error) {
     if (error instanceof AuthError) {
       return jsonError(
