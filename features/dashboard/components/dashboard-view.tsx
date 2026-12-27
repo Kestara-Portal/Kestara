@@ -18,8 +18,15 @@ import {
   type RecruiterOverview,
 } from "../service";
 import { AppError } from "@/lib/utils/errors";
-import { getMyMentorshipSessions } from "@/features/mentorship/server";
-import { MentorshipSessionsPanel, type MentorshipSessionSummary } from "@/features/mentorship";
+import {
+  getMentorAvailability,
+  getMyMentorshipSessions,
+} from "@/features/mentorship/server";
+import {
+  MentorshipSessionsPanel,
+  type MentorAvailabilitySchedule,
+  type MentorshipSessionSummary,
+} from "@/features/mentorship";
 
 export const metadata = {
   title: "Beranda",
@@ -69,7 +76,11 @@ type OverviewResult =
     }
   | { kind: "recruiter"; overview: RecruiterOverview }
   | { kind: "admin"; overview: AdminOverview }
-  | { kind: "mentor"; mentorshipSessions: MentorshipSessionSummary[] }
+  | {
+      kind: "mentor";
+      mentorshipSessions: MentorshipSessionSummary[];
+      availability: MentorAvailabilitySchedule;
+    }
   | { kind: "error"; message: string };
 
 async function loadOverview(user: CurrentUser): Promise<OverviewResult> {
@@ -90,9 +101,15 @@ async function loadOverview(user: CurrentUser): Promise<OverviewResult> {
       return { kind: "admin", overview: await getAdminOverview() };
     }
 
+    const [mentorshipSessions, availability] = await Promise.all([
+      getMyMentorshipSessions(user),
+      getMentorAvailability(user),
+    ]);
+
     return {
       kind: "mentor",
-      mentorshipSessions: await getMyMentorshipSessions(user),
+      mentorshipSessions,
+      availability,
     };
   } catch (error) {
     return {
@@ -152,7 +169,11 @@ async function RoleOverview({ user }: { user: CurrentUser }) {
           Lihat lowongan
         </CtaLink>
       </div>
-      <MentorshipSessionsPanel sessions={result.mentorshipSessions} viewerRole="mentor" />
+      <MentorshipSessionsPanel
+        sessions={result.mentorshipSessions}
+        viewerRole="mentor"
+        initialAvailability={result.availability}
+      />
     </div>
   );
 }

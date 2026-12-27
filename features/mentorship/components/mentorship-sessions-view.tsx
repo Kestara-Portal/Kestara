@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/features/auth/server";
 import { AppError } from "@/lib/utils/errors";
 
 import { MentorshipSessionsPanel } from "./mentorship-sessions-panel";
-import { getMyMentorshipSessions } from "../service";
+import { getMentorAvailability, getMyMentorshipSessions } from "../service";
 
 export const metadata: Metadata = {
   title: "Sesi Mentorship",
@@ -38,9 +38,19 @@ async function MentorshipSessionsContent() {
   if (user.role !== "jobseeker" && user.role !== "mentor") redirect("/dashboard");
 
   let sessions = null;
+  let availability = undefined;
   let loadError: string | null = null;
   try {
-    sessions = await getMyMentorshipSessions(user);
+    if (user.role === "mentor") {
+      const [loadedSessions, loadedAvailability] = await Promise.all([
+        getMyMentorshipSessions(user),
+        getMentorAvailability(user),
+      ]);
+      sessions = loadedSessions;
+      availability = loadedAvailability;
+    } else {
+      sessions = await getMyMentorshipSessions(user);
+    }
   } catch (error) {
     loadError =
       error instanceof AppError
@@ -56,13 +66,17 @@ async function MentorshipSessionsContent() {
             Mentorship karir
           </p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {user.role === "mentor" ? "Permintaan sesi" : "Sesi bimbingan Anda"}
+            {user.role === "mentor" ? "Kelola Jadwal & Sesi" : "Sesi bimbingan Anda"}
           </h1>
         </header>
         {loadError ? (
           <Alert tone="error">{loadError}</Alert>
         ) : sessions ? (
-          <MentorshipSessionsPanel sessions={sessions} viewerRole={user.role} />
+          <MentorshipSessionsPanel
+            sessions={sessions}
+            viewerRole={user.role}
+            initialAvailability={availability}
+          />
         ) : null}
       </main>
     </AppShell>
