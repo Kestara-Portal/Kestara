@@ -212,16 +212,21 @@ Support PBI-03.
 Columns: `id`, `title`, `summary`, `content_type` (`article` | `video` | `module`), `content_body`, `media_url`, `category`, `skill_tag`, `estimated_minutes`, `is_published`, `created_by`, `created_at`, `updated_at`.
 
 - `content_type = 'video'` requires `media_url`; `article` and `module` require `content_body`.
-- `media_url` must be an https URL with a public host. Only YouTube and Vimeo links are embedded; other hosts open as a normal external link.
+- `media_url` must be an http or https URL with a public host. Only YouTube and Vimeo HTTPS links are embedded; other hosts open as a normal external link.
+- KP-92 content edits require both non-empty `content_body` and a valid public http(s) `media_url`.
 - New rows default to `is_published = false`, so a create action always lands in the draft state described by E03-C.
 - `content_body` is plain text and is rendered as paragraphs, never as HTML.
 - `estimated_minutes` is nullable: null means the duration was not stated, not zero.
 
-### `public.learning_progress` (proposed)
+### `public.learning_progress` (implemented, KP-92)
 
-Proposed attributes: `id`, `user_id`, `learning_module_id`, progress state/percentage, started timestamp, completed timestamp, updated timestamp.
+Columns: `id`, `user_id`, `training_material_id`, `status`, `started_at`, `completed_at`, `last_activity_at`, `created_at`, `updated_at`.
 
-Confirm whether the learning module contains one item or multiple lessons before adding a separate lessons table. Progress is not implemented: KP-84 and KP-88 cover content management and reading only, and the UI must not display progress numbers until this table and its rules are approved.
+- One progress row exists per user and training material. No row means `not_started`; opening a published material records `in_progress`; the learner's explicit completion action records `completed`.
+- Status values are `not_started`, `in_progress`, and `completed`. The Admin may read and update progress rows; a user may read and update only their own rows for published materials.
+- No percentage or completion score is inferred. `completed` means the learner explicitly marked the material complete.
+- Foreign keys restrict account and material deletion while progress history exists, rather than silently deleting it.
+- The additive schema, grants, and policies are defined in `20261214120000_kp92_learning_progress.sql`; migrations remain local until separately applied.
 
 ## 7. Skill Assessment Tables
 
@@ -366,7 +371,7 @@ Do not add broad `ON DELETE CASCADE` rules that could silently erase important h
 - [x] Approve the KP-35 authorization rule: only a Recruiter with verified membership may publish for a company (DEC-037). Company onboarding and legacy-job assignment remain open.
 - [ ] Approve job and application lifecycles.
 - [ ] Approve Blind Profile field allowlist.
-- [ ] Approve learning progress model.
+- [x] Record the KP-92 learning progress model and status transitions.
 - [ ] Approve assessment question/answer security.
 - [x] Record KP-100 booking rules: one-hour whole-hour slots, weekday default availability, active-slot conflict prevention, and `pending` initial status.
 - [ ] Approve mentorship update/cancellation, rescheduling, messaging, and retention rules.

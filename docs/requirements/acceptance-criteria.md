@@ -81,9 +81,12 @@ For every PBI:
 
 ### E03-U
 
-1. Given an Admin edits learning content, when valid changes are saved, then the updated text/link/approved module status is persisted.
-2. Given a non-Admin attempts to edit learning content, then access is denied.
-3. Before implementing progress changes, the team approves whether this PBI concerns module publication metadata or an individual learner's progress.
+1. Given an Admin edits learning content with non-empty text and a valid http or https link, when saved, then the latest content is persisted and visible on the learning page.
+2. Given the text or link is empty or the link format is invalid, when submitted, then the update is rejected with a clear Indonesian validation message.
+3. Given a non-Admin attempts to edit learning content or another user's progress, then access is denied.
+4. Given a Jobseeker opens published learning content, when activity is recorded, then their progress changes from `not_started` to `in_progress`; reopening completed content does not downgrade it.
+5. Given a Jobseeker marks content complete or an Admin updates a user's status, when saved, then the progress badge shows `Selesai / Lulus` or the Admin-selected state.
+6. Given a progress update succeeds, when the learning page is shown or refreshed, then it displays the current status without calculating an invented percentage.
 
 ### E03-D
 

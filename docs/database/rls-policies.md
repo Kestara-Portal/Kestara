@@ -110,7 +110,10 @@ This matrix is a starting proposal. Final permissions must match approved PBI ac
 - `public.training_materials` is readable by authenticated users only when `is_published = true`.
 - Admin has full SELECT, INSERT, UPDATE and DELETE through `public.is_admin()`.
 - `created_by` is set from the session and cannot be changed by an update (column-level GRANT).
-- Progress is not implemented; users may not write progress until the model is approved.
+- `public.learning_progress` is readable by its owner and Admin. Users may insert or update only their own progress for published materials; Admin may insert, read, and update progress rows for any user.
+- Progress status is limited to `not_started`, `in_progress`, and `completed`. There is no percentage score. The learning feature records `in_progress` on the first material visit and `completed` only after the learner explicitly marks it complete.
+- Column grants prevent users from changing `user_id` or `training_material_id` after insertion. RLS policies enforce ownership and the published-material requirement; Admin policies use `public.is_admin()`.
+- KP-92 policies and grants are in `20261214120000_kp92_learning_progress.sql`. The migration is local and has not been applied remotely.
 
 ### Skill assessment
 

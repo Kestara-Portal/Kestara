@@ -1,14 +1,24 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ForumDiscussionPanel } from "@/features/forum";
+import { apiRequest } from "@/lib/client/api";
 
 import {
   MENTORSHIP_STATUS_LABELS,
   isUpcomingMentorshipSession,
   sortMentorshipSessions,
+  type MentorAvailabilitySchedule,
   type MentorshipSessionSummary,
+  type MentorshipSessionUpdateResult,
 } from "../dto";
+import { MentorAvailabilityEditor } from "./mentor-availability-editor";
+import { MentorSessionActions } from "./mentor-session-actions";
 
 function formatSessionDate(value: string) {
   const date = new Date(`${value}T12:00:00`);
@@ -27,13 +37,19 @@ function formatTime(value: string) {
 export function MentorshipSessionsPanel({
   sessions,
   viewerRole,
+  initialAvailability,
 }: {
   sessions: MentorshipSessionSummary[];
   viewerRole: "jobseeker" | "mentor";
+  initialAvailability?: MentorAvailabilitySchedule;
 }) {
   const isJobseeker = viewerRole === "jobseeker";
+  const [sessionList, setSessionList] = useState<MentorshipSessionSummary[]>(sessions);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+
   const now = new Date();
-  const sortedSessions = sortMentorshipSessions(sessions, now);
+  const sortedSessions = sortMentorshipSessions(sessionList, now);
   const nearestUpcomingId = sortedSessions.find((session) =>
     isUpcomingMentorshipSession(session, now),
   )?.id;
@@ -46,8 +62,46 @@ export function MentorshipSessionsPanel({
     cancelled: "border-line bg-slate-50 text-muted",
   };
 
+  function handleSessionUpdated(updated: MentorshipSessionUpdateResult) {
+    setSessionList((prev) =>
+      prev.map((item) =>
+        item.id === updated.id
+          ? {
+              ...item,
+              status: updated.status,
+              mentorNotes: updated.mentorNotes,
+              updatedAt: updated.updatedAt,
+            }
+          : item,
+      ),
+    );
+  }
+
+  async function handleRefreshSessions() {
+    if (refreshing) return;
+    setRefreshError(null);
+    setRefreshing(true);
+
+    const result = await apiRequest<{ sessions: MentorshipSessionSummary[] }>(
+      "/api/mentorship/sessions",
+      { method: "GET" },
+    );
+    setRefreshing(false);
+
+    if (!result.ok) {
+      setRefreshError(result.message);
+      return;
+    }
+
+    setSessionList(result.data.sessions);
+  }
+
   return (
     <div className="space-y-8">
+      {!isJobseeker && initialAvailability ? (
+        <MentorAvailabilityEditor initialSchedule={initialAvailability} />
+      ) : null}
+
       <section aria-labelledby="mentorship-sessions-heading" className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -59,19 +113,31 @@ export function MentorshipSessionsPanel({
             </h2>
             <p className="mt-0.5 text-sm text-muted">
               {isJobseeker
-                ? "Pantau jadwal yang Anda ajukan dan keputusan mentor."
-                : "Permintaan sesi yang ditujukan kepada Anda."}
+                ? "Pantau jadwal yang Anda ajukan, keputusan mentor, dan catatan bimbingan."
+                : "Kelola persetujuan permintaan sesi dan catatan hasil bimbingan."}
             </p>
           </div>
-          {isJobseeker ? (
-            <Link
-              href="/mentorship/request"
-              className="inline-flex min-h-11 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              loading={refreshing}
+              onClick={() => void handleRefreshSessions()}
             >
-              Ajukan bimbingan
-            </Link>
-          ) : null}
+              {refreshing ? "Memuat ulang..." : "Muat ulang jadwal"}
+            </Button>
+            {isJobseeker ? (
+              <Link
+                href="/mentorship/request"
+                className="inline-flex min-h-11 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                Ajukan bimbingan
+              </Link>
+            ) : null}
+          </div>
         </div>
+
+        {refreshError ? <Alert tone="error">{refreshError}</Alert> : null}
 
         {sortedSessions.length === 0 ? (
           <div className="space-y-3 rounded-[14px] border border-line bg-white p-4">
@@ -114,11 +180,34 @@ export function MentorshipSessionsPanel({
                   </div>
                 </div>
                 <p className="mt-3 text-sm font-medium text-foreground">
-                  {formatSessionDate(session.sessionDate)} pukul {formatTime(session.startTime)}
+                  {formatSessionDate(session.sessionDate)} pukul {formatTime(session.startTime)} ({session.durationMinutes} menit)
                 </p>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted">
                   {session.topic}
                 </p>
+
+                {session.mentorNotes ? (
+                  <div className="mt-3 rounded-[12px] border border-brand/20 bg-brand-soft/40 p-3.5">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-brand-dark">
+                      Catatan hasil bimbingan
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground">
+                      {session.mentorNotes}
+                    </p>
+                  </div>
+                ) : isJobseeker &&
+                  (session.status === "approved" || session.status === "completed") ? (
+                  <p className="mt-3 text-xs text-muted">
+                    Belum ada catatan hasil bimbingan dari mentor.
+                  </p>
+                ) : null}
+
+                {!isJobseeker ? (
+                  <MentorSessionActions
+                    session={session}
+                    onUpdated={handleSessionUpdated}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

@@ -123,6 +123,7 @@ The labels E01–E08 and PBI references below are documentation identifiers only
 - **Actor:** Admin
 - **User story / requirement:** Administrator dapat memperbarui isi teks, tautan materi, atau status progres dari modul pembelajaran.
 - **Acceptance criteria:** See `E03-U` in `acceptance-criteria.md`.
+- **KP-92 progress rule:** Admin manages an individual user's progress record; opening a material records `in_progress`, and the learner explicitly marks completion.
 - **Jira mapping:** Add the actual existing issue key after checking the Jira board.
 
 #### E03-D — Delete
@@ -319,13 +320,12 @@ Do not turn every code file into a PBI. Tasks and sub-tasks are implementation b
 
 ## 6. Clarifications Required Before Acceptance
 
-1. E03-U: clarify whether Admin edits learning module publication/progress metadata or an individual learner's progress.
-2. E04-C/U: define Recruiter-company authorization and verification.
-3. E05-R: approve Blind Profile field allowlist, matching score formula, and identity reveal stage.
-4. E05-D: define whether a submitted application is cancelled, soft-deleted, or physically deleted; define document handling.
-5. E06-R/U: define question types, answer-key protection, scoring, retakes, and certificate rules.
-6. E07-R: participant session reads and the alongside forum preview are implemented by KP-100/KP-104. Forum discussions are not private session messages; approve mentorship messaging separately if needed.
-7. All Delete PBI: define soft deletion, deactivation, archival, and retention behavior per entity.
+1. E04-C/U: define Recruiter-company authorization and verification.
+2. E05-R: approve Blind Profile field allowlist, matching score formula, and identity reveal stage.
+3. E05-D: define whether a submitted application is cancelled, soft-deleted, or physically deleted; define document handling.
+4. E06-R/U: define question types, answer-key protection, scoring, retakes, and certificate rules.
+5. E07-R: participant session reads and the alongside forum preview are implemented by KP-100/KP-104. Forum discussions are not private session messages; approve mentorship messaging separately if needed.
+6. All Delete PBI: define soft deletion, deactivation, archival, and retention behavior per entity.
 
 ## 7. Jira Governance
 

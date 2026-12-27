@@ -9,7 +9,13 @@ import {
   normaliseLearningFilters,
   toSafeEmbedUrl,
 } from "@/features/learning/dto";
-import { trainingMaterialSchema, validateLearningId } from "@/features/learning/validations";
+import {
+  adminLearningProgressSchema,
+  trainingMaterialSchema,
+  trainingMaterialUpdateSchema,
+  userLearningProgressSchema,
+  validateLearningId,
+} from "@/features/learning/validations";
 
 /**
  * KP-84: aturan validasi materi pelatihan. Batas panjang di sini adalah batas
@@ -89,9 +95,8 @@ describe("trainingMaterialSchema", () => {
     expect(complete.success).toBe(true);
   });
 
-  it("rejects insecure or non-public media URLs", () => {
+  it("accepts public http and https links but rejects unsafe or non-public URLs", () => {
     for (const mediaUrl of [
-      "http://example.com/video",
       "javascript:alert(1)",
       "https://localhost/video",
       "https://127.0.0.1/video",
@@ -130,9 +135,9 @@ describe("trainingMaterialSchema", () => {
 });
 
 describe("media helpers", () => {
-  it("allows only https URLs with a public host", () => {
+  it("allows only http(s) URLs with a public host", () => {
     expect(isAllowedMediaUrl("https://example.com/video")).toBe(true);
-    expect(isAllowedMediaUrl("http://example.com/video")).toBe(false);
+    expect(isAllowedMediaUrl("http://example.com/video")).toBe(true);
     expect(isAllowedMediaUrl("https://localhost/video")).toBe(false);
     expect(isAllowedMediaUrl("javascript:alert(1)")).toBe(false);
     expect(isAllowedMediaUrl("bukan tautan")).toBe(false);
@@ -151,6 +156,43 @@ describe("media helpers", () => {
     expect(toSafeEmbedUrl("https://example.com/video")).toBeNull();
     expect(toSafeEmbedUrl("http://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBeNull();
     expect(toSafeEmbedUrl(null)).toBeNull();
+  });
+});
+
+describe("KP-92 edit and progress validation", () => {
+  const validEdit = {
+    ...validArticle,
+    mediaUrl: "https://example.com/materi",
+  };
+
+  it("rejects empty or malformed required edit fields with Indonesian messages", () => {
+    for (const payload of [
+      { ...validEdit, contentBody: "   " },
+      { ...validEdit, mediaUrl: "   " },
+      { ...validEdit, mediaUrl: "ftp://example.com/materi" },
+    ]) {
+      const parsed = trainingMaterialUpdateSchema.safeParse(payload);
+      expect(parsed.success).toBe(false);
+      if (parsed.success) continue;
+      expect(parsed.error.issues.some((issue) => issue.path[0] === "contentBody" || issue.path[0] === "mediaUrl")).toBe(true);
+    }
+  });
+
+  it("accepts complete edit content and all supported progress states", () => {
+    expect(trainingMaterialUpdateSchema.safeParse(validEdit).success).toBe(true);
+    expect(adminLearningProgressSchema.safeParse({
+      userId: "11111111-1111-4111-8111-111111111111",
+      status: "completed",
+    }).success).toBe(true);
+    expect(userLearningProgressSchema.safeParse({ status: "in_progress" }).success).toBe(true);
+  });
+
+  it("rejects unrecognized states and prevents a learner from setting not started", () => {
+    expect(adminLearningProgressSchema.safeParse({
+      userId: "11111111-1111-4111-8111-111111111111",
+      status: "passed",
+    }).success).toBe(false);
+    expect(userLearningProgressSchema.safeParse({ status: "not_started" }).success).toBe(false);
   });
 });
 

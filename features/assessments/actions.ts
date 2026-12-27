@@ -6,19 +6,25 @@ import { AuthError, requireRole } from "@/features/auth/server";
 import { AppError } from "@/lib/utils/errors";
 import { zodFieldErrors } from "@/lib/validations/zod-helpers";
 
-import { addQuestionToAssessment, createAssessmentWithQuestions } from "./service";
+import {
+  addQuestionToAssessment,
+  createAssessmentWithQuestions,
+} from "./service";
+import { submitAssessmentAttempt } from "./read-service";
+import type { CandidateAssessmentAttemptDTO } from "./dto";
 import {
   addAssessmentQuestionSchema,
   createAssessmentSchema,
+  submitAssessmentSchema,
   validateAssessmentId,
 } from "./validations";
 
 /**
- * E06-C: aksi server untuk pembuatan kategori tes kompetensi dan bank soal
- * oleh Administrator.
+ * E06-C & E06-R: aksi server pengelolaan bank soal (admin) dan pengiriman
+ * jawaban asesmen kompetensi (pencari kerja).
  *
- * Pemeriksaan peran admin dijalankan lewat requireRole(["admin"]) sebelum
- * menyentuh database, dan hasil selalu berbentuk { ok, message, fieldErrors }.
+ * Pemeriksaan peran dijalankan lewat requireRole sebelum menyentuh database,
+ * dan hasil selalu berbentuk { ok, message, fieldErrors }.
  */
 
 export interface AssessmentActionResult {
@@ -27,6 +33,7 @@ export interface AssessmentActionResult {
   fieldErrors: Record<string, string>;
   assessmentId?: string;
   questionId?: string;
+  attempt?: CandidateAssessmentAttemptDTO;
 }
 
 const GENERIC_FAILURE = "Terjadi kesalahan. Silakan coba lagi.";
@@ -40,7 +47,11 @@ function failure(
 
 function success(
   message: string,
-  extra: { assessmentId?: string; questionId?: string } = {},
+  extra: {
+    assessmentId?: string;
+    questionId?: string;
+    attempt?: CandidateAssessmentAttemptDTO;
+  } = {},
 ): AssessmentActionResult {
   return { ok: true, message, fieldErrors: {}, ...extra };
 }
@@ -110,4 +121,39 @@ export async function addAssessmentQuestionAction(
       questionId,
     });
   });
+}
+
+export async function submitAssessmentAttemptAction(
+  assessmentId: string,
+  input: unknown,
+): Promise<AssessmentActionResult> {
+  try {
+    await requireRole(["jobseeker"]);
+
+    const idError = validateAssessmentId(assessmentId);
+    if (idError) return failure(idError, { id: idError });
+
+    const parsed = submitAssessmentSchema.safeParse(input);
+    if (!parsed.success) {
+      return failure(
+        "Pastikan seluruh pertanyaan asesmen telah dijawab sebelum mengirim.",
+        zodFieldErrors(parsed.error),
+      );
+    }
+
+    const attempt = await submitAssessmentAttempt(assessmentId, parsed.data);
+    revalidatePath("/assessments");
+    revalidatePath(`/assessments/${assessmentId}`);
+
+    return success("Jawaban asesmen berhasil dikirim dan disimpan.", {
+      assessmentId,
+      attempt,
+    });
+  } catch (error) {
+    if (error instanceof AuthError || error instanceof AppError) {
+      return failure(error.message);
+    }
+    console.error("submitAssessmentAttemptAction gagal:", error instanceof Error ? error.name : "unknown");
+    return failure(GENERIC_FAILURE);
+  }
 }

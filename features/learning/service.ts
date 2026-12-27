@@ -1,9 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
+import type { LearningProgressRow, UserRow } from "@/types/database";
 import { AppError } from "@/lib/utils/errors";
 
 import {
   toMaterialDetail,
   toMaterialSummary,
+  type LearningProgressRecord,
+  type LearningProgressStatus,
   type LearningMaterialDetail,
   type LearningMaterialSummary,
   type TrainingMaterialRow,
@@ -31,6 +34,23 @@ function toWriteError(code: string | undefined, fallbackMessage: string): AppErr
     return new AppError("Data materi tidak valid. Periksa kembali isian Anda.", "VALIDATION_ERROR", 422);
   }
   return new AppError(fallbackMessage, "TRAINING_MATERIAL_WRITE_FAILED", 500);
+}
+
+function progressWriteError(code: string | undefined, fallbackMessage: string): AppError {
+  if (code === "42501") {
+    return new AppError(
+      "Anda tidak memiliki akses untuk melihat atau mengubah progres belajar.",
+      "FORBIDDEN",
+      403,
+    );
+  }
+  if (code === "23514" || code === "23502" || code === "22001") {
+    return new AppError("Status progres belajar tidak valid.", "VALIDATION_ERROR", 422);
+  }
+  if (code === "23503") {
+    return new AppError("Pengguna atau materi tidak ditemukan.", "NOT_FOUND", 404);
+  }
+  return new AppError(fallbackMessage, "LEARNING_PROGRESS_WRITE_FAILED", 500);
 }
 
 function toRowPayload(input: TrainingMaterialInput) {
@@ -161,10 +181,132 @@ export async function deleteTrainingMaterial(id: string): Promise<void> {
 
   if (error) {
     console.error("deleteTrainingMaterial gagal:", error.code);
+    if (error.code === "23503") {
+      throw new AppError(
+        "Materi memiliki riwayat progres belajar dan tidak dapat dihapus.",
+        "CONFLICT",
+        409,
+      );
+    }
     throw toWriteError(error.code, "Materi belum dapat dihapus.");
   }
 
   if (!data) {
     throw new AppError("Materi tidak ditemukan.", "NOT_FOUND", 404);
   }
+}
+
+export async function getLearningProgressForUser(
+  userId: string,
+  materialId: string,
+): Promise<LearningProgressRow | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("learning_progress")
+    .select(
+      "id, user_id, training_material_id, status, started_at, completed_at, last_activity_at, created_at, updated_at",
+    )
+    .eq("user_id", userId)
+    .eq("training_material_id", materialId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("getLearningProgressForUser gagal:", error.code);
+    throw progressWriteError(error.code, "Status progres belajar gagal dimuat.");
+  }
+
+  return (data as unknown as LearningProgressRow | null) ?? null;
+}
+
+export async function listLearningProgressForAdmin(
+  materialId: string,
+): Promise<LearningProgressRecord[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("learning_progress")
+    .select(
+      "id, user_id, training_material_id, status, started_at, completed_at, last_activity_at, updated_at",
+    )
+    .eq("training_material_id", materialId)
+    .order("updated_at", { ascending: false });
+
+  if (error) {
+    console.error("listLearningProgressForAdmin gagal:", error.code);
+    throw progressWriteError(error.code, "Daftar progres belajar gagal dimuat.");
+  }
+
+  const rows = (data ?? []) as unknown as LearningProgressRow[];
+  if (rows.length === 0) return [];
+
+  const userIds = Array.from(new Set(rows.map((row) => row.user_id)));
+  const { data: users, error: usersError } = await supabase
+    .from("users")
+    .select("id, full_name")
+    .in("id", userIds);
+
+  if (usersError) {
+    console.error("listLearningProgressForAdmin users gagal:", usersError.code);
+    throw progressWriteError(usersError.code, "Nama pengguna pada progres belajar gagal dimuat.");
+  }
+
+  const userNames = new Map(
+    ((users ?? []) as Pick<UserRow, "id" | "full_name">[]).map((user) => [
+      user.id,
+      user.full_name,
+    ]),
+  );
+
+  return rows.map((row) => ({
+    userId: row.user_id,
+    userName: userNames.get(row.user_id) ?? "Pengguna tidak diketahui",
+    status: row.status,
+    startedAt: row.started_at,
+    completedAt: row.completed_at,
+    lastActivityAt: row.last_activity_at,
+    updatedAt: row.updated_at,
+  }));
+}
+
+export async function saveLearningProgress(
+  userId: string,
+  materialId: string,
+  status: LearningProgressStatus,
+  preserveCompleted = false,
+): Promise<LearningProgressRow> {
+  const existing = await getLearningProgressForUser(userId, materialId);
+  if (preserveCompleted && existing?.status === "completed" && status === "in_progress") {
+    return existing;
+  }
+
+  const now = new Date().toISOString();
+  const startedAt =
+    status === "not_started" ? null : (existing?.started_at ?? now);
+  const completedAt =
+    status === "completed" ? (existing?.completed_at ?? now) : null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("learning_progress")
+    .upsert(
+      {
+        user_id: userId,
+        training_material_id: materialId,
+        status,
+        started_at: startedAt,
+        completed_at: completedAt,
+        last_activity_at: now,
+      },
+      { onConflict: "user_id,training_material_id" },
+    )
+    .select(
+      "id, user_id, training_material_id, status, started_at, completed_at, last_activity_at, created_at, updated_at",
+    )
+    .single();
+
+  if (error) {
+    console.error("saveLearningProgress gagal:", error.code);
+    throw progressWriteError(error.code, "Status progres belajar belum dapat disimpan.");
+  }
+
+  return data as unknown as LearningProgressRow;
 }

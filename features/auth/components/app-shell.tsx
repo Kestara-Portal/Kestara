@@ -29,6 +29,7 @@ function getSidebarItems(role: CurrentUser["role"]): SidebarItem[] {
       { href: "/profile", label: "Edit Profil" },
       { href: "/lowongan", label: "Lowongan Pekerjaan" },
       { href: "/learning", label: "Materi Belajar" },
+      { href: "/assessments", label: "Asesmen Karier" },
       { href: "/dashboard/jobseeker/applications", label: "Lamaran Saya" },
     );
   }
@@ -62,7 +63,7 @@ function getSidebarItems(role: CurrentUser["role"]): SidebarItem[] {
     );
   }
 
-  if (role !== "admin") {
+  if (role === "mentor" || role === "recruiter") {
     items.push({ label: "Asesmen Karier" });
   }
 

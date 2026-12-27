@@ -157,6 +157,11 @@ describe("createTrainingMaterialAction", () => {
 });
 
 describe("updateTrainingMaterialAction", () => {
+  const validUpdatePayload = {
+    ...validPayload,
+    mediaUrl: "https://example.com/materi",
+  };
+
   it("refuses a malformed identifier without touching the database", async () => {
     requireRoleMock.mockResolvedValue({ id: ADMIN_ID, role: "admin" });
 
@@ -173,7 +178,7 @@ describe("updateTrainingMaterialAction", () => {
     createClientMock.mockResolvedValue(client);
 
     const result = await updateTrainingMaterialAction(MATERIAL_ID, {
-      ...validPayload,
+      ...validUpdatePayload,
       title: "Judul baru",
     });
 
@@ -188,10 +193,20 @@ describe("updateTrainingMaterialAction", () => {
     requireRoleMock.mockResolvedValue({ id: ADMIN_ID, role: "admin" });
     createClientMock.mockResolvedValue(writeClient({ data: null, error: null }));
 
-    const result = await updateTrainingMaterialAction(MATERIAL_ID, validPayload);
+    const result = await updateTrainingMaterialAction(MATERIAL_ID, validUpdatePayload);
 
     expect(result.ok).toBe(false);
     expect(result.message).toBe("Materi tidak ditemukan.");
+  });
+
+  it("rejects an empty required link before writing", async () => {
+    requireRoleMock.mockResolvedValue({ id: ADMIN_ID, role: "admin" });
+
+    const result = await updateTrainingMaterialAction(MATERIAL_ID, validPayload);
+
+    expect(result.ok).toBe(false);
+    expect(result.fieldErrors.mediaUrl).toContain("wajib diisi");
+    expect(createClientMock).not.toHaveBeenCalled();
   });
 });
 
