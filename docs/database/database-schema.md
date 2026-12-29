@@ -143,9 +143,9 @@ The Project Owner resolved OPEN-004 on 2026-11-14: a Recruiter may publish a vac
 
 `public.jobs.company_id` is nullable only to preserve existing legacy rows. A database trigger and the create RPC require a company for every new job. Existing rows remain unassigned; no company or membership is inferred for them.
 
-Company membership requests/creation and a full company-management module remain out of scope. Pending membership rows must be provisioned through a trusted administrative process before an Admin verifies them.
+Company membership requests/creation and a full company-management module remain out of scope. Pending membership rows must be provisioned through a trusted administrative process before an Admin verifies them. An Admin can review and verify or revoke memberships from `/admin/companies` (backed by `GET /api/admin/company-memberships` and `PATCH /api/admin/company-memberships/[id]`).
 
-Unique `(company_id, user_id)`. The owner row for a recruiter who registers a company is created by the `companies_create_owner_membership` trigger (SECURITY DEFINER), so company and ownership are committed in one statement. Membership invitation and approval lifecycle remain TBD.
+Unique `(company_id, user_id)`. The owner row for a recruiter who registers a company is created by the `companies_create_owner_membership` trigger (SECURITY DEFINER), so company and ownership are committed in one statement. Membership invitation and bulk approval lifecycle remain TBD.
 
 Authorization must never assume every Recruiter can edit every company.
 

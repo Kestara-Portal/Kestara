@@ -4,11 +4,41 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { DeleteCompanyModal } from "./delete-company-modal";
 import type { CompanyWithJobCount } from "../service";
+import type { AdminMembership } from "../membership-types";
+import { apiRequest } from "@/lib/client/api";
 
 // The partner directory is read from GET /api/companies. No sample rows: an
 // empty response means no company has registered yet.
 
 type FilterTab = "all" | "active" | "deleted";
+
+const MEMBERSHIP_STATUS_META: Record<
+  AdminMembership["status"],
+  { label: string; className: string }
+> = {
+  pending: {
+    label: "Menunggu verifikasi",
+    className: "bg-amber-50 text-amber-800 border-amber-200/80",
+  },
+  verified: {
+    label: "Terverifikasi",
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  revoked: {
+    label: "Dicabut",
+    className: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+};
+
+const membershipDateFormatter = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+function formatDateTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "-" : membershipDateFormatter.format(date);
+}
 
 export default function AdminCompaniesPage() {
   const [companies, setCompanies] = useState<CompanyWithJobCount[]>([]);
@@ -24,6 +54,12 @@ export default function AdminCompaniesPage() {
   const [selectedCompany, setSelectedCompany] = useState<CompanyWithJobCount | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Membership perusahaan: menunggu verifikasi, terverifikasi, atau dicabut.
+  const [memberships, setMemberships] = useState<AdminMembership[]>([]);
+  const [membershipsLoading, setMembershipsLoading] = useState(true);
+  const [membershipsError, setMembershipsError] = useState("");
+  const [membershipBusyId, setMembershipBusyId] = useState<string | null>(null);
 
   const loadCompanies = useCallback(async () => {
     try {
@@ -45,19 +81,67 @@ export default function AdminCompaniesPage() {
     }
   }, []);
 
+  const loadMemberships = useCallback(async () => {
+    const result = await apiRequest<{ memberships: AdminMembership[] }>(
+      "/api/admin/company-memberships",
+      { method: "GET" },
+    );
+
+    if (!result.ok) {
+      setMemberships([]);
+      setMembershipsError(result.message);
+      return;
+    }
+
+    setMemberships(result.data.memberships);
+    setMembershipsError("");
+  }, []);
+
   async function handleRefresh() {
     setRefreshing(true);
     setErrorMessage("");
-    await loadCompanies();
+    await Promise.all([loadCompanies(), loadMemberships()]);
     setRefreshing(false);
+  }
+
+  async function handleMembershipAction(
+    membershipId: string,
+    action: "verify" | "revoke",
+  ) {
+    setMembershipBusyId(membershipId);
+    setFeedback(null);
+
+    const result = await apiRequest<{ membershipId: string; status: string }>(
+      `/api/admin/company-memberships/${membershipId}`,
+      { method: "PATCH", body: { action } },
+    );
+
+    if (!result.ok) {
+      setMembershipBusyId(null);
+      setFeedback({ type: "error", message: result.message });
+      return;
+    }
+
+    setFeedback({
+      type: "success",
+      message:
+        action === "verify"
+          ? "Membership perusahaan berhasil diverifikasi. Rekruter sekarang dapat memublikasikan lowongan."
+          : "Akses membership perusahaan dicabut.",
+    });
+    await loadMemberships();
+    setMembershipBusyId(null);
   }
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadInitial() {
-      await loadCompanies();
-      if (!cancelled) setLoading(false);
+      await Promise.all([loadCompanies(), loadMemberships()]);
+      if (!cancelled) {
+        setLoading(false);
+        setMembershipsLoading(false);
+      }
     }
 
     void loadInitial();
@@ -65,7 +149,7 @@ export default function AdminCompaniesPage() {
     return () => {
       cancelled = true;
     };
-  }, [loadCompanies]);
+  }, [loadCompanies, loadMemberships]);
 
   // Filter & Search computation
   const filteredCompanies = useMemo(() => {
@@ -235,6 +319,115 @@ export default function AdminCompaniesPage() {
             </button>
           </div>
         )}
+
+        {/* Verifikasi membership perusahaan */}
+        <section
+          aria-labelledby="membership-heading"
+          className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden"
+        >
+          <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <h2 id="membership-heading" className="text-base font-bold tracking-tight text-slate-900">
+                Verifikasi membership perusahaan
+              </h2>
+              <p className="max-w-2xl text-xs text-slate-500">
+                Rekruter hanya dapat memublikasikan lowongan untuk perusahaan yang
+                membership-nya terverifikasi. Permintaan baru berstatus menunggu sampai
+                ditinjau di sini.
+              </p>
+            </div>
+            <span className="inline-flex items-center self-start rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 tabular-nums sm:self-auto">
+              {memberships.filter((membership) => membership.status === "pending").length} menunggu
+            </span>
+          </div>
+
+          {membershipsLoading ? (
+            <div className="py-10 text-center space-y-3" role="status">
+              <div
+                className="w-8 h-8 border-3 border-brand/20 border-t-brand rounded-full animate-spin mx-auto"
+                aria-hidden="true"
+              />
+              <p className="text-xs font-medium text-slate-500">Memuat membership perusahaan...</p>
+            </div>
+          ) : membershipsError ? (
+            <div className="px-6 py-10 text-center" role="alert">
+              <p className="text-sm font-bold text-slate-900">Membership gagal dimuat</p>
+              <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">{membershipsError}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setMembershipsLoading(true);
+                  void loadMemberships().then(() => setMembershipsLoading(false));
+                }}
+                className="mt-4 min-h-11 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                Coba lagi
+              </button>
+            </div>
+          ) : memberships.length === 0 ? (
+            <div className="px-6 py-10 text-center">
+              <p className="text-sm font-bold text-slate-900">Belum ada membership perusahaan</p>
+              <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">
+                Membership muncul di sini setelah rekruter mendaftarkan profil perusahaan.
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {memberships.map((membership) => {
+                const statusMeta = MEMBERSHIP_STATUS_META[membership.status];
+                const busy = membershipBusyId !== null;
+                const isBusyRow = membershipBusyId === membership.id;
+
+                return (
+                  <li
+                    key={membership.id}
+                    className="p-5 sm:px-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-sm font-semibold tracking-tight text-slate-900">
+                        {membership.companyName}
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        {membership.recruiterName} · diajukan {formatDateTime(membership.createdAt)}
+                      </p>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusMeta.className}`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
+                        {statusMeta.label}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {membership.status !== "verified" ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-busy={isBusyRow}
+                          onClick={() => void handleMembershipAction(membership.id, "verify")}
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-xs font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                        >
+                          {isBusyRow ? "Memproses..." : "Verifikasi"}
+                        </button>
+                      ) : null}
+                      {membership.status !== "revoked" ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-busy={isBusyRow}
+                          onClick={() => void handleMembershipAction(membership.id, "revoke")}
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                        >
+                          Cabut akses
+                        </button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
         {/* Main Content Card Container */}
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">

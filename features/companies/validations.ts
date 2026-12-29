@@ -59,6 +59,29 @@ export function validateCompanyId(value: unknown): string | null {
   return null;
 }
 
+export function isMembershipId(value: unknown): value is string {
+  return typeof value === "string" && UUID_PATTERN.test(value.trim());
+}
+
+export function validateMembershipId(value: unknown): string | null {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    return "ID membership wajib diisi.";
+  }
+  if (!isMembershipId(value)) return "Format ID membership tidak valid.";
+  return null;
+}
+
+/**
+ * Admin membership review only offers two state transitions, matching the
+ * database RPCs `admin_verify_company_membership` and
+ * `admin_revoke_company_membership`. Anything else is rejected before the RPC.
+ */
+export const membershipActionSchema = z.object({
+  action: z.enum(["verify", "revoke"]),
+});
+
+export type MembershipAction = z.infer<typeof membershipActionSchema>;
+
 /**
  * Canonical form of a company website: `https://host[:port]`, lower-cased,
  * without a trailing slash. Returns null when the value is not an http(s)
