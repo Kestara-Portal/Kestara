@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { ApplyButton } from "@/features/applications";
 import { JobManagementActions } from "./job-management-actions";
@@ -129,6 +130,9 @@ export default async function JobDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // The session read compares the Supabase token expiry with the current time,
+  // so it must run at request time, not during prerender.
+  await connection();
   const resolvedParams = await params;
   const jobId = resolvedParams.id;
 

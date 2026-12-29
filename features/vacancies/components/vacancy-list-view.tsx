@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+
 import { AppShell } from "@/features/auth/server";
 import { getCurrentUser } from "@/features/auth/server";
 
@@ -10,6 +12,9 @@ export const metadata = {
 export default async function VacanciesPage() {
   // Public screen: a visitor without a session can browse vacancies. The shell
   // then shows Masuk / Daftar in place of the app navigation.
+  // The session read also compares the Supabase token expiry with the current
+  // time, so it must run at request time, not during prerender.
+  await connection();
   const user = await getCurrentUser();
 
   return (

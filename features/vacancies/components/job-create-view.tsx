@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import { AppShell } from "@/features/auth/server";
 import { JobCreateForm } from "./job-create-form";
@@ -12,6 +13,9 @@ export const metadata: Metadata = {
 };
 
 export default async function NewJobPage() {
+  // The session read compares the Supabase token expiry with the current time,
+  // so it must run at request time, not during prerender.
+  await connection();
   const user = await getCurrentUser();
   if (!user) {
     redirect("/auth/login");

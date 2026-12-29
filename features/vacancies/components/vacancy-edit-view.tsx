@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { z } from "zod";
 
@@ -34,6 +35,9 @@ export default function VacancyEditPage({ params }: VacancyEditPageProps) {
 }
 
 async function VacancyEditPageContent({ params }: VacancyEditPageProps) {
+  // The session read compares the Supabase token expiry with the current time,
+  // so it must run at request time, not during prerender.
+  await connection();
   const user = await getCurrentUser();
   if (!user) {
     redirect("/auth/login");

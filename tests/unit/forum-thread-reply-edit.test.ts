@@ -17,6 +17,12 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+// The view awaits connection() before reading the session, which only resolves
+// inside a real Next.js request. Unit tests render it outside one.
+vi.mock("next/server", () => ({
+  connection: async () => undefined,
+}));
+
 vi.mock("@/features/auth/server", () => {
   class MockAuthError extends Error {
     readonly code = "UNAUTHENTICATED";

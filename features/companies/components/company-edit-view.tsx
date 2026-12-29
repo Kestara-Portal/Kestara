@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { AppShell } from "@/features/auth/server";
@@ -40,6 +41,9 @@ async function CompanyEditPageContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // The session read compares the Supabase token expiry with the current time,
+  // so it must run at request time, not during prerender.
+  await connection();
   const user = await getCurrentUser();
   if (!user) redirect("/auth/login");
 

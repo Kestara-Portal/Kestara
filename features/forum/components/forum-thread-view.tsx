@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -30,6 +31,9 @@ function BackLink() {
 }
 
 export default async function ForumThreadView({ topicId }: { topicId: string }) {
+  // The session read compares the Supabase token expiry with the current time,
+  // so it must run at request time, not during prerender.
+  await connection();
   const user = await getCurrentUser();
   if (!user) {
     redirect("/auth/login");

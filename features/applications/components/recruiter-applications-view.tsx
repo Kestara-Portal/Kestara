@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { AppShell } from "@/features/auth/server";
@@ -25,6 +26,9 @@ export default function RecruiterApplicationsPage() {
 }
 
 async function RecruiterApplicationsContent() {
+  // The session read compares the Supabase token expiry with the current time,
+  // so it must run at request time, not during prerender.
+  await connection();
   const user = await getCurrentUser();
   if (!user) {
     redirect("/auth/login");
