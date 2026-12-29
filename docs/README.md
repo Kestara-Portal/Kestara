@@ -71,6 +71,12 @@ Dokumentasi ini menjadi knowledge base produk dan teknis untuk tim Kestara serta
 | [`development/testing-guide.md`](development/testing-guide.md) | Updated for foundation |
 | [`development/repository-maintenance.md`](development/repository-maintenance.md) | Draft |
 
+## Quality Assurance
+
+| Dokumen | Status |
+|---|---|
+| [`qa/test-case-kestara.xlsx`](qa/test-case-kestara.xlsx) | Diturunkan dari suite vitest yang berjalan (313 kasus, semua lulus) ditambah 41 test case dasar manual yang belum dijalankan |
+
 ## Decisions and AI
 
 | Dokumen | Status |
